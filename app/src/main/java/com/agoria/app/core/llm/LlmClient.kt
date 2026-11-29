@@ -3,17 +3,20 @@ package com.agoria.app.core.llm
 import com.agoria.app.core.ProviderCatalog
 import com.agoria.app.core.ProviderSpec
 import com.agoria.app.data.Repository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 data class LlmMessage(val role: String, val content: String)
@@ -33,6 +36,7 @@ data class ProviderAttempt(
     val ok: Boolean,
     val error: String?,
     val latencyMs: Long,
+    val httpCode: Int? = null,
 )
 
 data class LlmResult(
@@ -50,6 +54,11 @@ class LlmClient(private val repo: Repository) {
 
     private val gate = Semaphore(2)
 
+    // BUG-10: per-provider cooldown (milliseconds since last call), so a rate-limited or dead
+    // provider is not hammered every cycle by every agent.
+    private val lastCallMillis = mutableMapOf<String, Long>()
+    private val minCooldownMillis = 5_000L
+
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(70, TimeUnit.SECONDS)
@@ -58,16 +67,12 @@ class LlmClient(private val repo: Repository) {
         .retryOnConnectionFailure(true)
         .build()
 
-    suspend fun complete(request: LlmRequest): LlmResult = gate.withPermit {
-        completeInternal(request)
-    }
+    suspend fun complete(request: LlmRequest): LlmResult = completeInternal(request)
 
     suspend fun completeWithProvider(
         providerId: String,
         request: LlmRequest,
-    ): LlmResult = gate.withPermit {
-        completeInternal(request, forceProviderId = providerId)
-    }
+    ): LlmResult = completeInternal(request, forceProviderId = providerId)
 
     private suspend fun completeInternal(
         request: LlmRequest,
@@ -85,7 +90,6 @@ class LlmClient(private val repo: Repository) {
         }
 
         val attempts = mutableListOf<ProviderAttempt>()
-        var lastError = "No provider succeeded."
 
         for (provider in providers) {
             if (forceProviderId == null && !provider.enabled) continue
@@ -116,29 +120,48 @@ class LlmClient(private val repo: Repository) {
                 continue
             }
 
+            // BUG-10: per-provider cooldown — skip if called too recently.
+            val now = System.currentTimeMillis()
+            val last = lastCallMillis[provider.id] ?: 0L
+            if (now - last < minCooldownMillis) {
+                attempts += ProviderAttempt(
+                    providerId = provider.id,
+                    providerName = spec.name,
+                    model = provider.model.ifBlank { spec.defaultModel },
+                    ok = false,
+                    error = "Provider on cooldown (${minCooldownMillis - (now - last)}ms remaining)",
+                    latencyMs = 0,
+                )
+                continue
+            }
+
             // Build model fallback list: user's configured model first, then all other models from the provider
             val configuredModel = provider.model.ifBlank { spec.defaultModel }
             val modelFallbacks = buildModelFallbacks(spec, configuredModel)
-            
-            val (fallbackResult, fallbackAttempts) = callProviderWithFallbacks(
-                spec = spec,
-                provider = provider,
-                models = modelFallbacks,
-                key = key,
-                extra = extra,
-                request = request,
-            )
+
+            // BUG-10: release the semaphore permit between providers instead of holding it across
+            // the whole fallback chain.
+            val (fallbackResult, fallbackAttempts) = gate.withPermit {
+                lastCallMillis[provider.id] = System.currentTimeMillis()
+                callProviderWithFallbacks(
+                    spec = spec,
+                    provider = provider,
+                    models = modelFallbacks,
+                    key = key,
+                    extra = extra,
+                    request = request,
+                )
+            }
             attempts.addAll(fallbackAttempts)
 
             if (fallbackResult.ok) {
                 return fallbackResult.copy(attempts = attempts)
             }
-            lastError = fallbackAttempts.lastOrNull()?.error ?: "Unknown provider error"
         }
 
         return LlmResult(
             ok = false,
-            error = lastError,
+            error = describeFailure(attempts),
             attempts = attempts,
         )
     }
@@ -181,14 +204,20 @@ class LlmClient(private val repo: Repository) {
         spec.staticHeaders.forEach { (name, value) ->
             requestBuilder.addHeader(name, value)
         }
+        if (request.json) {
+            // BUG-10: tell the provider we want JSON back when the caller asked for it.
+            body.put("response_format", JSONObject().put("type", "json_object"))
+        }
         requestBuilder.post(body.toString().toRequestBody("application/json".toMediaType()))
 
         return try {
             var lastError = "Request failed"
             var lastCode = 0
-            outer@ for (attempt in 0 until 2) {
+            var retried = false
+            for (attempt in 0 until 2) {
                 val call = client.newCall(requestBuilder.build())
-                val response = withContext(Dispatchers.IO) { call.execute() }
+                // BUG-10: cancel the underlying OkHttp call when the coroutine is cancelled.
+                val response = cancellableExecute(call)
                 val responseBody = withContext(Dispatchers.IO) {
                     try {
                         response.body?.string() ?: ""
@@ -199,11 +228,13 @@ class LlmClient(private val repo: Repository) {
                 lastCode = response.code
                 if (!response.isSuccessful) {
                     lastError = "HTTP ${response.code}: ${responseBody.take(400)}"
-                    if (response.code >= 500 && attempt < 1) {
-                        delay(600)
+                    if (response.code >= 500 && !retried) {
+                        retried = true
+                        val retryAfter = retryAfterMillis(response)
+                        delay(retryAfter ?: 600)
                     } else {
-                        // BUG-10: break out on 4xx (non-retryable)
-                        break@outer
+                        // 4xx errors (and a second 5xx) are not retried — break out of the loop.
+                        break
                     }
                 } else {
                     val parsed = parseResponse(responseBody)
@@ -227,11 +258,12 @@ class LlmClient(private val repo: Repository) {
                                 ok = true,
                                 error = null,
                                 latencyMs = latency,
+                                httpCode = response.code,
                             ),
                         )
                     } else {
                         lastError = parsed.error ?: "Empty response"
-                        break@outer
+                        break
                     }
                 }
             }
@@ -241,8 +273,9 @@ class LlmClient(private val repo: Repository) {
                 providerName = spec.name,
                 model = model,
                 ok = false,
-                error = if (lastCode == 0) lastError else "HTTP $lastCode: $lastError",
+                error = lastError,
                 latencyMs = latency,
+                httpCode = if (lastCode == 0) null else lastCode,
             )
             repo.recordProviderResult(spec.id, "error", latency, attempt.error)
             ProviderCall(
@@ -256,6 +289,8 @@ class LlmClient(private val repo: Repository) {
                 ),
                 attempt = attempt,
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             val latency = (System.nanoTime() - started) / 1_000_000
             val message = e.message ?: e.javaClass.simpleName
@@ -279,6 +314,30 @@ class LlmClient(private val repo: Repository) {
                 ),
                 attempt = attempt,
             )
+        }
+    }
+
+    /** Executes an OkHttp call cancellably: cancels the underlying call when the coroutine is cancelled. */
+    private suspend fun cancellableExecute(call: okhttp3.Call): okhttp3.Response =
+        suspendCancellableCoroutine { cont ->
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: IOException) {
+                    cont.resumeWith(Result.failure(e))
+                }
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    cont.resumeWith(Result.success(response))
+                }
+            })
+        }
+
+    /** Reads Retry-After (seconds) from a response; null when absent or unparsable. */
+    private fun retryAfterMillis(response: okhttp3.Response): Long? {
+        val header = response.header("Retry-After") ?: return null
+        return try {
+            header.toLong() * 1000
+        } catch (_: NumberFormatException) {
+            null
         }
     }
 
@@ -324,12 +383,9 @@ class LlmClient(private val repo: Repository) {
                 return Pair(call.result.copy(attempts = allAttempts), allAttempts)
             }
 
-            val errorCode = call.attempt.error?.takeWhile { it.isDigit() }?.toIntOrNull()
-            val isRateLimit = errorCode == 429
-            val isPaymentError = errorCode == 402
-
-            if (isRateLimit || isPaymentError) {
-                lastError = call.attempt.error ?: "HTTP $errorCode"
+            val httpCode = call.attempt.httpCode
+            if (shouldTryNextModel(httpCode)) {
+                lastError = call.attempt.error ?: "HTTP $httpCode"
                 continue
             } else {
                 lastError = call.attempt.error ?: "Unknown error"
@@ -356,10 +412,10 @@ class LlmClient(private val repo: Repository) {
             if (choices.length() == 0) return Parsed(false, error = "No choices in response")
             val message = choices.getJSONObject(0).optJSONObject("message")
                 ?: return Parsed(false, error = "No message in response")
-            
+
             // Try multiple content fields (OpenAI, Anthropic, streaming, etc.)
-            val content = message.opt("content") 
-                ?: message.opt("text") 
+            val content = message.opt("content")
+                ?: message.opt("text")
                 ?: message.opt("delta")
                 ?: message.opt("content_block")
             val text = when (content) {
@@ -374,7 +430,7 @@ class LlmClient(private val repo: Repository) {
                 }
                 else -> message.optString("content") ?: message.optString("text") ?: ""
             }
-            
+
             if (text.isBlank()) {
                 android.util.Log.w("LlmClient", "Empty content in 200 response: $body")
                 Parsed(false, error = "Model returned an empty message")
@@ -383,5 +439,25 @@ class LlmClient(private val repo: Repository) {
             android.util.Log.e("LlmClient", "Parse failed: ${e.message}, body: $body")
             Parsed(false, error = "Could not parse response: ${e.message}")
         }
+    }
+}
+
+/** True when this HTTP status code means we should try the next model/provider instead of stopping. */
+internal fun shouldTryNextModel(httpCode: Int?): Boolean = when (httpCode) {
+    400, 402, 404, 422, 429 -> true
+    401, 403, 500, null -> false
+    else -> false
+}
+
+/** Builds a human-readable failure message from provider attempts, under 800 chars, no secrets. */
+internal fun describeFailure(attempts: List<ProviderAttempt>): String {
+    if (attempts.isEmpty()) return "No providers were called."
+    val messages = attempts
+        .filter { !it.ok }
+        .mapNotNull { it.error }
+        .distinct()
+    return when {
+        messages.isEmpty() -> "No provider succeeded."
+        else -> messages.joinToString("; ").take(799)
     }
 }

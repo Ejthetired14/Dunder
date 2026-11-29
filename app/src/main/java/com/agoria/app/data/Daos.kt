@@ -269,6 +269,9 @@ interface ProviderDao {
     @Update
     suspend fun update(provider: ProviderEntity)
 
+    @Query("DELETE FROM providers WHERE id = :id")
+    suspend fun delete(id: String)
+
     @Query("DELETE FROM providers")
     suspend fun deleteAll()
 }

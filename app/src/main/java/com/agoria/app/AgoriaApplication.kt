@@ -61,6 +61,9 @@ class AgoriaApplication : Application() {
         )
 
         appScope.launch {
+            // Ensure the provider catalog reflects the current ProviderCatalog before the runtime
+            // starts ticking agents that call LlmClient.complete().
+            repository.syncProviderCatalog()
             repository.seedIfNeeded()
             // One full snapshot a day, so no upgrade can ever leave the office with nothing.
             repository.writeAutoBackup()
