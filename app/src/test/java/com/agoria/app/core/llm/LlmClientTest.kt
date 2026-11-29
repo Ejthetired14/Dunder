@@ -82,7 +82,7 @@ class LlmClientTest {
             ProviderAttempt("openrouter", "OpenRouter", "openrouter/free", false, "Missing API key", 0, null),
         )
         val result = describeFailure(attempts)
-        assertEquals(1, result.split("Missing API key", -1).size - 1)
+        assertEquals(1, result.split("Missing API key").size - 1)
     }
 
     @Test fun describeFailure_truncatesUnder800Chars() {
@@ -91,7 +91,7 @@ class LlmClientTest {
             ProviderAttempt("kilo", "Kilo Code Gateway", "kilo-auto/free", false, longError, 0, null),
         )
         val result = describeFailure(attempts)
-        assertTrue(result.length <= 800, "result length was ${result.length}")
+        assertTrue("result length was ${result.length}", result.length <= 800)
     }
 
     @Test fun describeFailure_noKeyMaterialAdded() {
