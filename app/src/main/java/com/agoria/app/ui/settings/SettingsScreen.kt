@@ -805,7 +805,7 @@ fun SettingsScreen(
                                     viewModel.checkForUpdates { result ->
                                         when (result) {
                                             is com.agoria.app.util.UpdateManager.CheckResult.Available -> {
-                                                releaseInfo.value = result
+                                                releaseInfo.value = result.release
                                                 updateState.value = UpdateState.UpdateAvailable
                                             }
                                             com.agoria.app.util.UpdateManager.CheckResult.UpToDate -> {
@@ -813,7 +813,7 @@ fun SettingsScreen(
                                                 updateState.value = UpdateState.UpToDate
                                                 updateRefusalReason = null
                                             }
-                                            com.agoria.app.util.UpdateManager.CheckResult.Invalid -> {
+                                            is com.agoria.app.util.UpdateManager.CheckResult.Invalid -> {
                                                 releaseInfo.value = null
                                                 updateState.value = UpdateState.Idle
                                                 updateRefusalReason = "Update information is unavailable or invalid."

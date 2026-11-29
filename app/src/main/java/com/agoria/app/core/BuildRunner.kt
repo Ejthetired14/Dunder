@@ -63,10 +63,6 @@ class BuildRunner(
         val manifestFiles = JSONArray()
         _buildProgress.value = BuildProgress.WritingFiles(approval.id, 0, files.size)
         for ((index, file) in files.withIndex()) {
-            if (!kotlinx.coroutines.isActive) {
-                _buildProgress.value = BuildProgress.Failed(approval.id, "Build cancelled")
-                return null
-            }
             val path = file.path.replace('\\', '/').trimStart('/')
             if (path.isBlank() || path.contains("..") || path.startsWith("/")) continue
             val target = File(root, path)
@@ -136,7 +132,6 @@ class BuildRunner(
         return build
         } catch (e: Exception) {
             _buildProgress.value = BuildProgress.Failed(approval.id, e.message ?: "Build failed")
-            kotlinx.coroutines.coroutineContext[kotlinx.coroutines.Job]?.let { }
             return null
         }
     }

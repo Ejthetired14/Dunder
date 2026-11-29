@@ -49,7 +49,7 @@ object AgentPolicy {
         for (i in start until text.length) {
             val c = text[i]
             if (escape) { escape = false; continue }
-            if (c == '\\\\' && inString) { escape = true; continue }
+            if (c == '\\' && inString) { escape = true; continue }
             if (c == '"') { inString = !inString; continue }
             if (inString) continue
             if (c == '{') depth++
