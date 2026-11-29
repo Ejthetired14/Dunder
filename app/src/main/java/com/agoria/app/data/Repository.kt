@@ -13,6 +13,7 @@ import com.agoria.app.data.RevenueEntity
 import com.agoria.app.util.Files
 import com.agoria.app.util.Json
 import com.agoria.app.util.SecretCipher
+import com.agoria.app.util.SecretVault
 import com.agoria.app.util.SnapshotSecrets
 import com.agoria.app.util.Time
 import org.json.JSONArray
@@ -1182,7 +1183,7 @@ class Repository(
             val secrets = JSONObject()
             db.connectorDao().getAll().forEach { c ->
                 val enc = c.configEnc
-                if (enc.isNotBlank()) {
+                if (enc?.isNotBlank() == true) {
                     secrets.put(c.id, enc)
                 }
             }
