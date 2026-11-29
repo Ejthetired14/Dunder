@@ -13,6 +13,7 @@ import com.agoria.app.data.RevenueEntity
 import com.agoria.app.util.Files
 import com.agoria.app.util.Json
 import com.agoria.app.util.SecretCipher
+import com.agoria.app.util.SecretVault
 import com.agoria.app.util.SnapshotSecrets
 import com.agoria.app.util.Time
 import org.json.JSONArray
@@ -43,9 +44,7 @@ class Repository(
     fun diaryFor(agentId: String) = db.diaryDao().observeForAgent(agentId)
     suspend fun recentDiaryForAgent(agentId: String, limit: Int) = db.diaryDao().recentForAgent(agentId, limit)
     suspend fun recentSayEntries(limit: Int) = db.diaryDao().recentSayEntries(limit)
-","oldString">
-    fun diaryFor(agentId: String) = db.diaryDao().observeForAgent(agentId)
-","path":"/workspace/app/app/src/main/java/com/agoria/app/data/Repository.kt    fun messagesFor(agentId: String) = db.messageDao().observeForAgent(agentId)
+    fun messagesFor(agentId: String) = db.messageDao().observeForAgent(agentId)
     fun tasksFor(agentId: String) = db.taskDao().observeForAgent(agentId)
     fun approvalsFor(agentId: String) = db.approvalDao().observeForAgent(agentId)
     fun buildsFor(agentId: String) = db.buildDao().observeForAgent(agentId)
@@ -1184,7 +1183,7 @@ class Repository(
             val secrets = JSONObject()
             db.connectorDao().getAll().forEach { c ->
                 val enc = c.configEnc
-                if (enc.isNotBlank()) {
+                if (enc?.isNotBlank() == true) {
                     secrets.put(c.id, enc)
                 }
             }

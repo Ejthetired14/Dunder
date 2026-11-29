@@ -41,10 +41,7 @@ interface DiaryDao {
 
     @Query("SELECT * FROM diary_entries WHERE agentId = :agentId ORDER BY createdAt DESC LIMIT :limit")
     suspend fun recentForAgent(agentId: String, limit: Int): List<DiaryEntryEntity>
-","oldString">
-    @Query("SELECT * FROM diary_entries WHERE agentId = :agentId ORDER BY createdAt DESC")
-    fun observeForAgent(agentId: String): Flow<List<DiaryEntryEntity>>
-","path":"/workspace/app/app/src/main/java/com/agoria/app/data/Daos.kt
+
     @Query("SELECT * FROM diary_entries WHERE agentId = :agentId ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
     suspend fun pagedForAgent(agentId: String, limit: Int, offset: Int): List<DiaryEntryEntity>
 
@@ -65,10 +62,10 @@ interface DiaryDao {
 
     @Query("SELECT * FROM diary_entries WHERE kind = 'say' ORDER BY createdAt DESC LIMIT :limit")
     suspend fun recentSayEntries(limit: Int): List<DiaryEntryEntity>
-","oldString">
+
     @Query("SELECT * FROM diary_entries ORDER BY createdAt ASC")
     suspend fun getAll(): List<DiaryEntryEntity>
-","path":"/workspace/app/app/src/main/java/com/agoria/app/data/Daos.kt}
+}
 
 @Dao
 interface MessageDao {
@@ -142,6 +139,9 @@ interface ApprovalDao {
 
     @Query("SELECT * FROM approvals WHERE agentId = :agentId AND status IN ('pending', 'auto_pending')")
     suspend fun pendingForAgent(agentId: String): List<ApprovalEntity>
+
+    @Query("SELECT * FROM approvals WHERE status IN ('pending', 'auto_pending') ORDER BY createdAt ASC")
+    suspend fun getAllPending(): List<ApprovalEntity>
 
     @Query("SELECT * FROM approvals WHERE agentId = :agentId AND type = :type AND status IN ('pending', 'auto_pending')")
     suspend fun getPendingByAgentAndType(agentId: String, type: String): List<ApprovalEntity>
@@ -244,6 +244,9 @@ interface BuildDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(build: BuildEntity)
+
+    @Update
+    suspend fun update(build: BuildEntity)
 
     @Query("DELETE FROM builds")
     suspend fun deleteAll()

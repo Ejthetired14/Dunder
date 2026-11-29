@@ -726,6 +726,9 @@ class AgentRuntime(
         return result.summary
     }
 
+    // ---------------------------------------------------------------- approvals
+
+    private suspend fun executeApproval(approval: ApprovalEntity) {
         val agent = repo.agent(approval.agentId)
             ?: return run {
                 repo.updateApproval(approval.copy(status = "failed", decidedAt = Time.now(), result = "Agent no longer exists"))
@@ -802,6 +805,8 @@ class AgentRuntime(
                     "Reinvested ${cost/100} to upgrade $targetProvider. Fund remaining: ${newFund/100}."
                 }
             }
+
+            else -> "Failed: unknown approval type '${approval.type}'."
         }
 
         val ok = !outcome.startsWith("Failed") && !outcome.startsWith("Build failed") &&
@@ -837,10 +842,8 @@ class AgentRuntime(
     private suspend fun buildContext(agent: AgentEntity): AgentContext {
         val settings = repo.settings()
         val diary = repo.recentDiaryForAgent(agent.id, 18)
-        val memories = repo.memoryDao().recentForAgent(agent.id, 14)
-","oldString">
         val memories = repo.memoriesFor(agent.id).first().take(14)
-","path":"/workspace/app/app/src/main/java/com/agoria/app/core/AgentRuntime.kt        val messages = repo.messagesFor(agent.id).first().takeLast(14)
+        val messages = repo.messagesFor(agent.id).first().takeLast(14)
         val tasks = repo.tasksFor(agent.id).first()
         val approvals = repo.approvalsFor(agent.id).first()
         val builds = repo.buildsFor(agent.id).first()
@@ -892,21 +895,7 @@ class AgentRuntime(
             .sortedByDescending { it.at }
             .take(8)
             .reversed()
-","oldString">
-        // Recent talk between agents (diary kind "say")
-        val chatter = repo.agents.first().flatMap { a ->
-            repo.diaryFor(a.id).first()
-                .filter { it.kind == "say" }
-                .mapNotNull { e ->
-                    val m = AgentPolicy.SAY_REGEX.find(e.content.trim()) ?: return@mapNotNull null
-                    ChatterLine(a.name, m.groupValues[1].trim(), m.groupValues[2].trim(), e.createdAt)
-                }
-        }
-            .filter { it.fromName == agent.name || it.toName.equals(agent.name, ignoreCase = true) }
-            .sortedByDescending { it.at }
-            .take(8)
-            .reversed()
-","path":"/workspace/app/app/src/main/java/com/agoria/app/core/AgentRuntime.kt
+
         val agentRevenue = repo.totalRevenueForAgent(agent.id)
         val infraFund = repo.getInfrastructureFund()
 
