@@ -725,9 +725,7 @@ private fun QuickChat(name: String, onSend: (String) -> Unit) {
  * Colour wash for the time of day: dark blue at night, a hint of orange at dawn and dusk,
  * nothing during the day. Keyframes are (minute of day, colour).
  */
-private fun officeTint(): Color {
-    val c = java.util.Calendar.getInstance()
-    val m = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+fun officeTintAt(minuteOfDay: Int): Color {
     val night = Color(0x8C0B1030)
     val keys = listOf(
         0 to night,
@@ -741,11 +739,17 @@ private fun officeTint(): Color {
         24 * 60 to night,
     )
     var i = 0
-    while (i < keys.size - 2 && m >= keys[i + 1].first) i++
+    while (i < keys.size - 2 && minuteOfDay >= keys[i + 1].first) i++
     val (m0, c0) = keys[i]
     val (m1, c1) = keys[i + 1]
-    val t = ((m - m0).toFloat() / (m1 - m0).toFloat()).coerceIn(0f, 1f)
+    val t = ((minuteOfDay - m0).toFloat() / (m1 - m0).toFloat()).coerceIn(0f, 1f)
     return lerp(c0, c1, t)
+}
+
+private fun officeTint(): Color {
+    val c = java.util.Calendar.getInstance()
+    val m = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+    return officeTintAt(m)
 }
 
 // ---------------------------------------------------------------------------------------------
