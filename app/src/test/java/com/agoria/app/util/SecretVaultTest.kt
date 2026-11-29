@@ -18,7 +18,7 @@ class SecretVaultTest {
         assertNotEquals(plaintext, encrypted)
 
         val decrypted = SecretVault.decrypt(encrypted, passphrase)
-        assertEquals(plaintext, decrypted)
+        assertEquals(plaintext, decrypted!!)
     }
 
     @Test
@@ -46,7 +46,7 @@ class SecretVaultTest {
         val all = java.util.Base64.getDecoder().decode(encrypted)
         val tampered = all.copyOf(all.size)
         // Salt is 16 bytes, IV is 12 bytes, so ciphertext starts at index 28
-        tampered[30] = (tampered[30].inv() + 1).toByte()
+        tampered[30] = (tampered[30].toInt().inv() + 1).toByte()
         val tamperedBase64 = java.util.Base64.getEncoder().encodeToString(tampered)
 
         val decrypted = SecretVault.decrypt(tamperedBase64, passphrase)
@@ -68,7 +68,7 @@ class SecretVaultTest {
         assertNotNull(encrypted)
 
         val decrypted = SecretVault.decrypt(encrypted, passphrase)
-        assertEquals(plaintext, decrypted)
+        assertEquals(plaintext, decrypted!!)
     }
 
     @Test
@@ -101,8 +101,8 @@ class SecretVaultTest {
         assertNotEquals(encrypted1, encrypted2)
 
         // But both decrypt to the same plaintext
-        assertEquals(plaintext, SecretVault.decrypt(encrypted1, passphrase))
-        assertEquals(plaintext, SecretVault.decrypt(encrypted2, passphrase))
+        assertEquals(plaintext, SecretVault.decrypt(encrypted1, passphrase)!!)
+        assertEquals(plaintext, SecretVault.decrypt(encrypted2, passphrase)!!)
     }
 
     @Test
@@ -119,7 +119,7 @@ class SecretVaultTest {
         assertNotNull(encrypted)
 
         val decryptedText = SecretVault.decrypt(encrypted, passphrase)
-        assertEquals(secretsText, decryptedText)
+        assertEquals(secretsText, decryptedText!!)
 
         val roundTrip = JSONObject(decryptedText)
         assertEquals("enc-api-token-123", roundTrip.getString("cloudflare_workers"))
