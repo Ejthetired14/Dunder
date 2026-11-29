@@ -18,7 +18,7 @@ class SecretVaultTest {
         assertNotNull(encrypted)
         assertNotEquals(plaintext, encrypted)
 
-        val decrypted = SecretVault.decrypt(encrypted, passphrase)
+        val decrypted = SecretVault.decrypt(encrypted!!, passphrase)
         assertEquals(plaintext, decrypted!!)
     }
 
@@ -31,7 +31,7 @@ class SecretVaultTest {
         val encrypted = SecretVault.encrypt(plaintext, passphrase)
         assertNotNull(encrypted)
 
-        val decrypted = SecretVault.decrypt(encrypted, wrongPassphrase)
+        val decrypted = SecretVault.decrypt(encrypted!!, wrongPassphrase)
         assertNull(decrypted)
     }
 
@@ -68,7 +68,7 @@ class SecretVaultTest {
         val encrypted = SecretVault.encrypt(plaintext, passphrase)
         assertNotNull(encrypted)
 
-        val decrypted = SecretVault.decrypt(encrypted, passphrase)
+        val decrypted = SecretVault.decrypt(encrypted!!, passphrase)
         assertEquals(plaintext, decrypted!!)
     }
 
@@ -102,8 +102,8 @@ class SecretVaultTest {
         assertNotEquals(encrypted1, encrypted2)
 
         // But both decrypt to the same plaintext
-        assertEquals(plaintext, SecretVault.decrypt(encrypted1, passphrase)!!)
-        assertEquals(plaintext, SecretVault.decrypt(encrypted2, passphrase)!!)
+        assertEquals(plaintext, SecretVault.decrypt(encrypted1!!, passphrase)!!)
+        assertEquals(plaintext, SecretVault.decrypt(encrypted2!!, passphrase)!!)
     }
 
     @Test
@@ -119,7 +119,7 @@ class SecretVaultTest {
         val encrypted = SecretVault.encrypt(secretsText, passphrase)
         assertNotNull(encrypted)
 
-        val decryptedText = SecretVault.decrypt(encrypted, passphrase)
+        val decryptedText = SecretVault.decrypt(encrypted!!, passphrase)
         assertEquals(secretsText, decryptedText!!)
 
         val roundTrip = JSONObject(decryptedText)

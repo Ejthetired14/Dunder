@@ -14,7 +14,7 @@ import org.junit.Test
 /** Pure JVM tests for [buildSignals] and [AgentSignal]. */
 class SignalsTest {
 
-    private const val NOW = 1_000_000_000_000L
+    private val NOW = 1_000_000_000_000L
 
     private fun agent(id: String, status: String = "idle") = AgentEntity(
         id = id, name = "Agent $id", role = "tester", persona = "p", goal = "g",
@@ -176,8 +176,8 @@ class SignalsTest {
         )
         assertEquals(2, signals.size)
         assertTrue(signals["a1"]!!.needsApproval)
-        assertNull(signals["a1"].place)
+        assertNull(signals["a1"]!!.place)
         assertEquals(SpotKind.SERVER, signals["a2"]!!.place)
-        assertFalse(signals["a2"].needsApproval)
+        assertFalse(signals["a2"]!!.needsApproval)
     }
 }
