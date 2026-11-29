@@ -1,11 +1,6 @@
 package com.agoria.app.ui.components
 
 import android.graphics.Paint
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,10 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -177,16 +169,6 @@ fun AgentAvatar(
 @Composable
 fun StatusDot(status: String, modifier: Modifier = Modifier) {
     val color = statusColor(status)
-    val transition = rememberInfiniteTransition(label = "status")
-    val pulse by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = if (status == "thinking") 0.35f else 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 900),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "pulse",
-    )
     Box(
         modifier = modifier
             .size(12.dp)
