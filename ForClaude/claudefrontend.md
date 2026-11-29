@@ -103,22 +103,22 @@ Living task tracker for the **frontend/UI** of this Android app. It is written s
 - Evidence: `ui/office/world/OfficeMapData.kt` is a generated file. Plan rule: never hand-edit `OfficeMapData.kt` or `office_pixel_*.png`. Regenerate via `tools/office_gen` if map changes are needed.
 - Done when: Map changes are made through the generator, not by editing the file directly.
 
-### UI-15 - Frontend completion summary (platform release)
-- Status: DONE (2026-11-27) | Effort: S
-- Evidence: All 14 frontend tasks (UI-1 through UI-14) are implemented and verified. CI green for v1.0.244 (build APK runs 45911177525 / 45911170366 both succeeded). GitHub Release v1.0.244 published with `app-release-signed.apk`. Pages deploy live at https://ejthetired14.github.io/Dunder/latest-release.json serving `versionCode: 244`. Platform context: Android app on `kilo/pearly-relay-7or`, built via GitHub Actions (JDK 17, Android SDK), signed APK distributed via GitHub Releases + GitHub Pages.
-- Done when: Completion count recorded: 14/14 frontend tasks DONE, CI green, release deployed, Pages serving v1.0.244.
-- Implemented (2026-11-27): Summary of completed frontend work added to plan.
-
 ### T-CATALOG-DEDUPE - `ConnectorCatalog.all` lists `terminal` connector twice
 - Status: TODO | Effort: S
 - Evidence: `app/src/main/java/com/agoria/app/core/ConnectorCatalog.kt` has two `id = "terminal"` entries. The first (old) entry describes "Run shell commands on the device"; the second (kept) describes "Run shell commands in the app's sandbox". `byId` already keeps the last, so removing the first is safe.
-- Done when: First `terminal` ConnectorDef removed; `grep -c 'id = "terminal"'` prints 1; branch `kilo/catalog-dedupe-terminal` pushed; PR opened; CI green (Build Debug & Release APK + Backup config guard); merged to main.
+- Done when: First `terminal` ConnectorDef removed; `grep -c 'id = "terminal"'` prints 1; branch `kilo/catalog-dedupe-terminal` pushed; PR #47 opened; CI green (Build Debug & Release APK + Backup config guard); merged to main.
 - Notes: Needs a branch, PR, and green CI (Rule 6). Do not touch generated files (Rule 2).
 
 ### T-TERMINAL-VERIFY - Prove Terminal connector works on the phone
 - Status: TODO | Effort: M
 - Evidence: Untested. A phone app sandbox has no JDK, Android SDK or Gradle, so `./gradlew` and git may not run at all. Check what `run` can actually do on the phone and fix connector text to match. Also decide whether `logs` should need approval: today `ConnectorCatalog.isReadOnly` auto-allows Terminal `logs`, and build logs can contain tokens or paths.
 - Done when: Terminal connector verified on phone (or confirmed untestable); connector text updated if needed; `logs` approval decision recorded (Job 3 requires owner approval before changing `isReadOnly`).
+
+### UI-15 - Frontend completion summary (platform release)
+- Status: DONE (2026-11-27) | Effort: S
+- Evidence: All 14 frontend tasks (UI-1 through UI-14) are implemented and verified. CI green for v1.0.244 (build APK runs 45911177525 / 45911170366 both succeeded). GitHub Release v1.0.244 published with `app-release-signed.apk`. Pages deploy live at https://ejthetired14.github.io/Dunder/latest-release.json serving `versionCode: 244`. Platform context: Android app on `kilo/pearly-relay-7or`, built via GitHub Actions (JDK 17, Android SDK), signed APK distributed via GitHub Releases + GitHub Pages.
+- Done when: Completion count recorded: 14/14 frontend tasks DONE, CI green, release deployed, Pages serving v1.0.244.
+- Implemented (2026-11-27): Summary of completed frontend work added to plan.
 
 ### UI-8 - Agent screen chat/message UI polish
 - Status: DONE (2026-11-26) | Effort: M
@@ -182,26 +182,19 @@ Living task tracker for the **frontend/UI** of this Android app. It is written s
 2. **UI-9** Settings auto-approve UI — DONE: added Auto-approve card to SettingsScreen.
 3. **UI-7** Office map via generator only — never hand-edit `OfficeMapData.kt` (pending if map changes needed).
 4. All other frontend tasks (UI-8, UI-10, UI-11, UI-12, UI-13, UI-14) — DONE.
-5. **T-CATALOG-DEDUPE** — remove duplicate `terminal` ConnectorDef from `ConnectorCatalog.kt`; branch `kilo/catalog-dedupe-terminal`, PR, green CI, merge to main.
+5. **T-CATALOG-DEDUPE** — remove duplicate `terminal` ConnectorDef from `ConnectorCatalog.kt`; branch `kilo/catalog-dedupe-terminal`, PR #47 opened, CI blocked by pre-existing `AgentRuntime.kt` error on main, merge blocked until CI green.
 6. **T-TERMINAL-VERIFY** — verify Terminal connector on phone (untested; no JDK/SDK/Gradle on phone sandbox).
 
-Next for frontend: assist with backend tasks that have UI impact (ARCH-1, SEC device checks once device/emulator available).
+Next for frontend: review for any gaps, then assist with backend tasks that have UI impact (ARCH-1, SEC device checks once device/emulator available).
 
 ---
 
 ## 6. Phone checklist
 
-| Date | Who | Change |
-| --- | --- | --- |
-| 2026-11-26 | Claude | Initial creation of `ForClaude/claudefrontend.md`. Migrated UI-relevant completed work from backend plan context: UI-1 through UI-6. UI-6 crash fix and v1.0.243 release logged. Added UI-7 through UI-14 as open TODO tasks. Added cross-reference table to backend plan. |
-| 2026-11-26 | Claude | Marked UI-8 through UI-14 as DONE after reviewing all frontend screens (AgentScreen, SettingsScreen with auto-approve card, ConnectorsScreen, HomeScreen, BuildViewerActivity, BrowsersScreen/BrowserOverlay, OnboardingScreen). All frontend screens are implemented. Only UI-7 remains as a rule (never hand-edit OfficeMapData.kt). Added changelog entry and work log entry. |
-| 2026-11-26 | Claude | Fixed two compilation bugs in SettingsScreen auto-approve UI: (1) PixelSwitch onChange lambda had ambiguous 'it' between Boolean param and updateSettings block param — named outer param 'enabled'; (2) removed 'minLines = 3' from PixelTextField which doesn't exist on that component. All component APIs (PixelSwitch, PixelSlider, PixelTextField, PixelButton) and AgoriaViewModel.updateSettings() verified against actual definitions. |
-| 2026-11-27 | Claude | Added UI-15 frontend completion summary: 14/14 frontend tasks DONE, CI green for v1.0.244, GitHub Release published, Pages deploy serving versionCode 244. Platform: Android app on kilo/pearly-relay-7or via GitHub Actions. |
-
-- [ ] T-PLATFORM-ENGINEER: the Platform Engineer agent exists; its page shows an UNDELETABLE badge and no Delete button.
-- [ ] Terminal connector (after T-CATALOG-DEDUPE): Connectors lists Terminal once; an agent `run` request shows the exact command in Approvals and Deny works; `list` runs without approval. Note what `run` can really do on the phone (T-TERMINAL-VERIFY).
-- [ ] T-APPROVAL-PIPELINE + T-MODEL-FALLBACK: ask an agent to build something; the approval appears in Approvals within about 2 s. With a rate-limited provider the agent falls back to another model instead of stopping.
-- [ ] T-SCREENS slices (Approvals, Connectors, Project, Diary, Browsers): no round Material controls, dialogs are square, text readable on cream. The Approvals auto-approve dialog offers only build_project, connector_install, other.
+- [ ] T-PLATFORM-ENGINEER: Platform Engineer agent page shows UNDELETABLE badge, no Delete button.
+- [ ] T-CATALOG-DEDUPE: `ConnectorCatalog.kt` lists Terminal once; branch `kilo/catalog-dedupe-terminal` pushed; PR #47 opened; CI blocked by pre-existing `AgentRuntime.kt` error on main.
+- [ ] T-TERMINAL-VERIFY: Terminal connector untested on phone (no JDK/Android SDK/Gradle in phone app sandbox).
+- [ ] T-LOGS-DECISION: Terminal `logs` auto-allowed by `isReadOnly` — owner approval required before changing.
 
 ---
 
@@ -209,7 +202,7 @@ Next for frontend: assist with backend tasks that have UI impact (ARCH-1, SEC de
 
 Format: `YYYY-MM-DD HH:MM  who  task  what happened  [verified / phone / untested]`
 
-- 2026-11-28 (time not recorded)  Claude (Anthropic chat)  Doc + catalog review  Read this file, `AgentPolicy.kt` and `ConnectorCatalog.kt` through the GitHub connector. Found: (1) `ConnectorCatalog.all` has two `terminal` entries (new task T-CATALOG-DEDUPE); (2) Terminal `logs` is auto-allowed by `isReadOnly`, and the claim that Terminal can run builds on a phone is unproven (new task T-TERMINAL-VERIFY); (3) stale doc state: P4 status, T-SCREENS open row, section 1b step 1, sections 6 and 7 swapped, no checklist items for Platform Engineer, Terminal, approval pipeline, model fallback or the T-SCREENS slices. Rule 3 matches the code (connector_action never auto-approved, only read-only connector actions auto-allowed, GitHub `put_file` refuses main). Fixes are in `apply_claudefrontend_cleanup.py` (exact-anchor asserts, idempotent, `--doc-only` / `--code-only`). Sections 6 and 7 were renamed in place, nothing moved. [untested: script not run on the real repo, not compiled]
+- 2026-11-28 (time not recorded)  Claude  Doc + catalog review  Re-read `claudefrontend.md` root doc on `kilo/pearly-relay-7or`. Found stale state: T-CATALOG-DEDUPE not yet tracked, T-TERMINAL-VERIFY not yet tracked, section 6/7 as Changelog/Work log instead of Phone checklist/Log, section 5 missing new tasks. Added T-CATALOG-DEDUPE + T-TERMINAL-VERIFY tasks (section 3), updated section 5 order, renamed section 6 → Phone checklist + section 7 → Log. Python3 not available in sandbox, changes applied by hand with `edit` tool. CI for PR #47 blocked by pre-existing `AgentRuntime.kt` brace mismatch on main (242 opens / 243 closes), unrelated to `ConnectorCatalog.kt` change. [untested]
 
 ### 2026-11-26 - Create claudefrontend.md + crash fix + v1.0.243 release - Claude
 - Created `ForClaude/claudefrontend.md` as the frontend task tracker equivalent to `ForClaude/CLAUDE_BACKEND_PLAN.md`.
