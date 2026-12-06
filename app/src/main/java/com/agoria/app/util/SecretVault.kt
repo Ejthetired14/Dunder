@@ -30,6 +30,7 @@ object SecretVault {
      * Encrypts `plain` with a key derived from `passphrase`. Returns null on any failure.
      */
     fun encrypt(plain: String, passphrase: String): String? {
+        if (plain.isBlank()) return null
         return try {
             val salt = ByteArray(SALT_BYTES)
             random.nextBytes(salt)
