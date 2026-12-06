@@ -623,6 +623,7 @@ class AgoriaViewModel(application: Application) : AndroidViewModel(application) 
                     persona = persona.trim().ifBlank { "You are a curious autonomous agent with your own judgment." },
                     goal = goal.trim().ifBlank { "Learn what this office needs and help." },
                     avatarIndex = Random.nextInt(8),
+                    look = com.agoria.app.ui.office.world.AgentLook.random().encode(),
                     status = "idle",
                     autonomy = true,
                     memory = "",

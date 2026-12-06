@@ -21,6 +21,8 @@ class Actor(val agentId: String, val desk: Spot) {
     var name = ""
     var role = ""
     var avatar = 0
+    /** AgentLook.encode() for a custom sprite; empty means the classic sprite. */
+    var look = ""
     var x = desk.x
     var y = desk.y
     var dir = Dir.DOWN
@@ -125,6 +127,7 @@ class OfficeSim {
             a.name = ag.name
             a.role = ag.role
             a.avatar = ag.avatarIndex.coerceIn(0, 7)
+            a.look = ag.look
         }
         revision++
     }

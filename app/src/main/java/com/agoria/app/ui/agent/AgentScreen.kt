@@ -145,6 +145,7 @@ private fun AgentContent(
     var showEdit by remember { mutableStateOf(false) }
     var showMemory by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
+    var showLook by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
     Column(
@@ -160,6 +161,7 @@ private fun AgentContent(
             },
             onEdit = { showEdit = true },
             onDelete = { showDelete = true },
+            onLook = { showLook = true },
         )
 
         PixelTabs(
@@ -187,6 +189,17 @@ private fun AgentContent(
             2 -> TasksTab(tasks = tasks)
             else -> MemoryTab(memories = memories, onAdd = { showMemory = true })
         }
+    }
+
+    if (showLook) {
+        AgentLookDialog(
+            agent = agent,
+            onDismiss = { showLook = false },
+            onSave = { look ->
+                viewModel.updateAgent(agent.copy(look = look))
+                showLook = false
+            },
+        )
     }
 
     if (showEdit) {
@@ -286,6 +299,7 @@ private fun AgentHeader(
     onToggle: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onLook: () -> Unit,
 ) {
     PixelCard(
         modifier = Modifier
@@ -345,6 +359,14 @@ private fun AgentHeader(
                     PixelButton("Delete", onDelete, small = true, fill = Pal.red)
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            PixelButton(
+                text = "Customize look",
+                onClick = onLook,
+                modifier = Modifier.fillMaxWidth(),
+                small = true,
+                fill = Pal.teal,
+            )
         }
     }
 }

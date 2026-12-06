@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -176,6 +177,7 @@ fun OfficeWorld(
     val baseImage = rememberResBitmap(R.drawable.office_pixel_base, 2048)
     val atlas = rememberResBitmap(R.drawable.office_pixel_objects, 1024)
     val sheet = rememberResBitmap(R.drawable.office_sprites, 4096)
+    val appContext = LocalContext.current.applicationContext
     var frame by remember { mutableLongStateOf(0L) }
 
     val onSelectNow by rememberUpdatedState(onSelect)
@@ -356,9 +358,14 @@ fun OfficeWorld(
                     1
                 }
                 val bob = if (!a.walking && ((a.anim * 2f).toInt() and 1) == 1) 1.dp.toPx() else 0f
+                val lookSheet = if (a.look.isNotEmpty()) AgentLooks.sheet(appContext, a.look) else null
                 drawImage(
-                    image = sheetBmp,
-                    srcOffset = SpriteSheet.srcOffset(a.avatar, a.dir, frameIdx),
+                    image = lookSheet ?: sheetBmp,
+                    srcOffset = if (lookSheet != null) {
+                        AgentLooks.srcOffset(a.dir, frameIdx)
+                    } else {
+                        SpriteSheet.srcOffset(a.avatar, a.dir, frameIdx)
+                    },
                     srcSize = IntSize(SpriteSheet.CELL, SpriteSheet.CELL),
                     dstOffset = IntOffset(
                         (fx - px / 2f).roundToInt(),

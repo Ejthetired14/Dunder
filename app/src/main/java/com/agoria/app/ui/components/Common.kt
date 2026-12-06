@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.agoria.app.R
 import com.agoria.app.data.AgentEntity
+import com.agoria.app.ui.office.world.AgentLooks
 import com.agoria.app.ui.office.world.Pal
 import com.agoria.app.ui.office.world.PixelButton
 import com.agoria.app.ui.office.world.PixelLabel
@@ -116,6 +119,8 @@ fun AgentAvatar(
     val index = if (isPlatformEngineer) 0 else agent.avatarIndex.coerceIn(0, 7)
     val baseColumn = if (index < 4) index * 3 else (index - 4) * 3
     val baseRow = if (index < 4) 0 else 4
+    val context = LocalContext.current
+    val lookSheet = if (agent.look.isNotEmpty()) AgentLooks.sheet(context, agent.look) else null
 
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(
@@ -125,11 +130,16 @@ fun AgentAvatar(
                 .border(2.dp, Pal.ink),
         ) {
             drawImage(
-                image = sprite,
-                srcOffset = IntOffset(baseColumn * 32, baseRow * 32),
+                image = lookSheet ?: sprite,
+                srcOffset = if (lookSheet != null) {
+                    AgentLooks.srcOffset(0, 1)
+                } else {
+                    IntOffset(baseColumn * 32, baseRow * 32)
+                },
                 srcSize = IntSize(32, 32),
                 dstOffset = IntOffset(0, 0),
                 dstSize = IntSize(this.size.width.toInt(), this.size.height.toInt()),
+                filterQuality = FilterQuality.None,
             )
             // Gold badge for Platform Engineer
             if (isPlatformEngineer) {

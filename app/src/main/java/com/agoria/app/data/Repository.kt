@@ -999,6 +999,7 @@ class Repository(
                             put("persona", a.persona)
                             put("goal", a.goal)
                             put("avatarIndex", a.avatarIndex)
+                            put("look", a.look)
                             put("status", a.status)
                             put("autonomy", a.autonomy)
                             put("memory", a.memory)
@@ -1305,6 +1306,7 @@ class Repository(
                         persona = a.optString("persona", existing?.persona ?: ""),
                         goal = a.optString("goal", existing?.goal ?: ""),
                         avatarIndex = a.optInt("avatarIndex", existing?.avatarIndex ?: 0),
+                        look = a.optString("look", existing?.look ?: ""),
                         status = a.optString("status", "idle"),
                         autonomy = a.optBoolean("autonomy", true),
                         memory = a.optString("memory", ""),
