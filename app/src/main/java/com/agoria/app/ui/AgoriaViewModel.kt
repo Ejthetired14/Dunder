@@ -606,6 +606,12 @@ class AgoriaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun updateAgentAvatar(id: String, avatarIndex: Int) {
+        viewModelScope.launch {
+            repo.updateAgentAvatar(id, avatarIndex)
+        }
+    }
+
     fun addMemory(agentId: String, kind: String, content: String, importance: Int) {
         viewModelScope.launch {
             repo.addMemory(agentId, kind, content, importance)

@@ -114,8 +114,10 @@ class Repository(
                     // Existing agent: enforce undeletable and github connector for Platform Engineer
                     if (seedAgent.id == "seed-platform-engineer") {
                         var needsUpdate = false
+                        val repairedAvatar = if (existing.avatarIndex !in 0..7) 0 else existing.avatarIndex
                         val updated = existing.copy(
                             isUndeletable = true,
+                            avatarIndex = repairedAvatar,
                             allowedConnectors = if (existing.allowedConnectors.contains("github")) existing.allowedConnectors else (existing.allowedConnectors + ",github").trim { it == ',' },
                         ).also { if (it != existing) needsUpdate = true }
                         if (needsUpdate) db.agentDao().update(updated)
@@ -403,6 +405,10 @@ class Repository(
     suspend fun upsertAgent(agent: AgentEntity) = db.agentDao().insert(agent)
 
     suspend fun updateAgent(agent: AgentEntity) = db.agentDao().update(agent)
+    suspend fun updateAgentAvatar(id: String, avatarIndex: Int) {
+        val existing = db.agentDao().get(id) ?: return
+        db.agentDao().update(existing.copy(avatarIndex = avatarIndex.coerceIn(0, 7), updatedAt = Time.now()))
+    }
 
     companion object {
         const val DEFAULT_PROJECT_ID = "office-project"

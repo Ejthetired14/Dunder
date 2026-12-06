@@ -345,6 +345,12 @@ private fun AgentHeader(
                     PixelButton("Delete", onDelete, small = true, fill = Pal.red)
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (i in 0 until 8) {
+                    PixelButton(text = i.toString(), onClick = { agent?.let { viewModel.updateAgentAvatar(it.id, i) } }, small = true, fill = if (agent?.avatarIndex == i) Pal.amber else Pal.teal)
+                }
+            }
         }
     }
 }

@@ -113,7 +113,7 @@ fun AgentAvatar(
 ) {
     val sprite = ImageBitmap.imageResource(R.drawable.office_sprites)
     val isPlatformEngineer = agent.id == "seed-platform-engineer"
-    val index = if (isPlatformEngineer) 0 else agent.avatarIndex.coerceIn(0, 7)
+    val index = agent.avatarIndex.coerceIn(0, 7)
     val baseColumn = if (index < 4) index * 3 else (index - 4) * 3
     val baseRow = if (index < 4) 0 else 4
 
