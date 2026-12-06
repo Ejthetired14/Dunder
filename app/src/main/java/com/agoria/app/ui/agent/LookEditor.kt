@@ -125,7 +125,7 @@ fun AgentLookDialog(
             )
             PixelButton(text = "Cancel", onClick = onDismiss, small = true, fill = Pal.tan)
         }
-        if (!isClassic) {
+        if (isClassic == false) {
             PixelButton(
                 text = "Use classic sprite",
                 onClick = { onSave("") },

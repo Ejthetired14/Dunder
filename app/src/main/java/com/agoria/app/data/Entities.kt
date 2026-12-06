@@ -27,6 +27,7 @@ data class AgentEntity(
     val apiToken: String = "",
     /** If true, this agent cannot be deleted from the UI. Used for the Platform Engineer (the Boss's representative). */
     val isUndeletable: Boolean = false,
+    val look: String = "",
 )
 
 @Entity(

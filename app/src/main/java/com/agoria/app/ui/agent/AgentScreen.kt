@@ -154,6 +154,7 @@ private fun AgentContent(
             .imePadding(),
     ) {
         AgentHeader(
+            viewModel = viewModel,
             agent = agent,
             onToggle = {
                 if (agent.autonomy) viewModel.pauseAgent(agent.id) else viewModel.resumeAgent(agent.id)
@@ -282,6 +283,7 @@ private fun PixelTabs(
 
 @Composable
 private fun AgentHeader(
+    viewModel: AgoriaViewModel,
     agent: AgentEntity,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
