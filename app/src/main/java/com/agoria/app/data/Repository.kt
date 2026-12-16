@@ -320,6 +320,11 @@ class Repository(
 
     suspend fun updateAgent(agent: AgentEntity) = db.agentDao().update(agent)
 
+    suspend fun updateAgentAvatar(id: String, avatarIndex: Int) {
+        val existing = db.agentDao().get(id) ?: return
+        db.agentDao().update(existing.copy(avatarIndex = avatarIndex.coerceIn(0, 7), updatedAt = Time.now()))
+    }
+
     companion object {
         const val DEFAULT_PROJECT_ID = "office-project"
     }
