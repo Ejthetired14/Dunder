@@ -154,6 +154,34 @@ class Repository(
         }
     }
 
+
+    /** Keeps the installed providers aligned with [ProviderCatalog]: inserts missing rows, deletes removed, never mutates existing. */
+    suspend fun syncProviderCatalog() {
+        val existing = db.providerDao().getAll().associateBy { it.id }
+        existing.keys
+            .filter { ProviderCatalog.byId[it] == null }
+            .forEach { db.providerDao().delete(it) }
+
+        val now = Time.now()
+        ProviderCatalog.all.forEach { spec ->
+            if (existing[spec.id] == null) {
+                db.providerDao().insert(
+                    ProviderEntity(
+                        id = spec.id,
+                        enabled = spec.id in ProviderCatalog.defaultEnabledIds,
+                        priority = ProviderCatalog.defaultPriority(spec.id),
+                        model = spec.defaultModel,
+                        apiKeyEnc = null,
+                        extra = null,
+                        lastStatus = "untested",
+                        lastLatencyMs = null,
+                        lastError = null,
+                        updatedAt = now,
+                    ),
+                )
+            }
+        }
+    }
     suspend fun reset() {
         db.clearAllData()
         // DATA-3: also delete files so a reset truly starts clean.

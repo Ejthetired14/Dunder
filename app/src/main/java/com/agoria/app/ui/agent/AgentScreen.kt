@@ -154,6 +154,7 @@ private fun AgentContent(
             .imePadding(),
     ) {
         AgentHeader(
+            viewModel = viewModel,
             agent = agent,
             onToggle = {
                 if (agent.autonomy) viewModel.pauseAgent(agent.id) else viewModel.resumeAgent(agent.id)
@@ -282,6 +283,7 @@ private fun PixelTabs(
 
 @Composable
 private fun AgentHeader(
+    viewModel: AgoriaViewModel,
     agent: AgentEntity,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
@@ -343,6 +345,12 @@ private fun AgentHeader(
                 PixelButton("Edit", onEdit, small = true)
                 if (!agent.isUndeletable) {
                     PixelButton("Delete", onDelete, small = true, fill = Pal.red)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (i in 0 until 8) {
+                    PixelButton(text = i.toString(), onClick = { agent?.let { viewModel.updateAgentAvatar(it.id, i) } }, small = true, fill = if (agent?.avatarIndex == i) Pal.amber else Pal.teal)
                 }
             }
         }

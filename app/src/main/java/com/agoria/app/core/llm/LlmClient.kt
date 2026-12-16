@@ -3,6 +3,7 @@ package com.agoria.app.core.llm
 import com.agoria.app.core.ProviderCatalog
 import com.agoria.app.core.ProviderSpec
 import com.agoria.app.data.Repository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
@@ -35,6 +36,7 @@ data class ProviderAttempt(
     val ok: Boolean,
     val error: String?,
     val latencyMs: Long,
+    val httpCode: Int? = null,
 )
 
 data class LlmResult(
@@ -258,6 +260,7 @@ class LlmClient(private val repo: Repository) {
                                 ok = true,
                                 error = null,
                                 latencyMs = latency,
+                                httpCode = 200,
                             ),
                         )
                     } else {
@@ -274,6 +277,7 @@ class LlmClient(private val repo: Repository) {
                 ok = false,
                 error = if (lastCode == 0) lastError else "HTTP $lastCode: $lastError",
                 latencyMs = latency,
+                httpCode = if (lastCode == 0) null else lastCode,
             )
             repo.recordProviderResult(spec.id, "error", latency, attempt.error)
             ProviderCall(
@@ -287,6 +291,8 @@ class LlmClient(private val repo: Repository) {
                 ),
                 attempt = attempt,
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             val latency = (System.nanoTime() - started) / 1_000_000
             val message = e.message ?: e.javaClass.simpleName
@@ -379,12 +385,9 @@ class LlmClient(private val repo: Repository) {
                 return Pair(call.result.copy(attempts = allAttempts), allAttempts)
             }
 
-            val errorCode = call.attempt.error?.takeWhile { it.isDigit() }?.toIntOrNull()
-            val isRateLimit = errorCode == 429
-            val isPaymentError = errorCode == 402
-
-            if (isRateLimit || isPaymentError) {
-                lastError = call.attempt.error ?: "HTTP $errorCode"
+            val httpCode = call.attempt.httpCode
+            if (shouldTryNextModel(httpCode)) {
+                lastError = call.attempt.error ?: "HTTP $httpCode"
                 continue
             } else {
                 lastError = call.attempt.error ?: "Unknown error"
@@ -411,10 +414,10 @@ class LlmClient(private val repo: Repository) {
             if (choices.length() == 0) return Parsed(false, error = "No choices in response")
             val message = choices.getJSONObject(0).optJSONObject("message")
                 ?: return Parsed(false, error = "No message in response")
-            
+
             // Try multiple content fields (OpenAI, Anthropic, streaming, etc.)
-            val content = message.opt("content") 
-                ?: message.opt("text") 
+            val content = message.opt("content")
+                ?: message.opt("text")
                 ?: message.opt("delta")
                 ?: message.opt("content_block")
             val text = when (content) {
@@ -429,7 +432,7 @@ class LlmClient(private val repo: Repository) {
                 }
                 else -> message.optString("content") ?: message.optString("text") ?: ""
             }
-            
+
             if (text.isBlank()) {
                 android.util.Log.w("LlmClient", "Empty content in 200 response: $body")
                 Parsed(false, error = "Model returned an empty message")
@@ -438,5 +441,25 @@ class LlmClient(private val repo: Repository) {
             android.util.Log.e("LlmClient", "Parse failed: ${e.message}, body: $body")
             Parsed(false, error = "Could not parse response: ${e.message}")
         }
+    }
+}
+
+/** True when this HTTP status code means we should try the next model/provider instead of stopping. */
+internal fun shouldTryNextModel(httpCode: Int?): Boolean = when (httpCode) {
+    400, 402, 404, 422, 429 -> true
+    401, 403, 500, null -> false
+    else -> false
+}
+
+/** Builds a human-readable failure message from provider attempts, under 800 chars, no secrets. */
+internal fun describeFailure(attempts: List<ProviderAttempt>): String {
+    if (attempts.isEmpty()) return "No providers were called."
+    val messages = attempts
+        .filter { !it.ok }
+        .mapNotNull { it.error }
+        .distinct()
+    return when {
+        messages.isEmpty() -> "No provider succeeded."
+        else -> messages.joinToString("; ").take(799)
     }
 }
