@@ -8,6 +8,7 @@ import com.agoria.app.core.SkillExecutor
 import com.agoria.app.core.llm.LlmClient
 import com.agoria.app.data.AppDatabase
 import com.agoria.app.data.Repository
+import com.agoria.app.data.syncProviderCatalog
 import com.agoria.app.util.Notifier
 import com.agoria.app.util.UpdateManager
 import kotlinx.coroutines.CoroutineScope
@@ -63,7 +64,7 @@ class AgoriaApplication : Application() {
         appScope.launch {
             // Ensure the provider catalog reflects the current ProviderCatalog before the runtime
             // starts ticking agents that call LlmClient.complete().
-            repository.syncProviderCatalog()
+            syncProviderCatalog(database)
             repository.seedIfNeeded()
             // One full snapshot a day, so no upgrade can ever leave the office with nothing.
             repository.writeAutoBackup()
