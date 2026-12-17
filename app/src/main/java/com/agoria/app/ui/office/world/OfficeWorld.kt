@@ -274,7 +274,8 @@ fun OfficeWorld(
         val sheetBmp = sheet ?: return@Canvas
         val atlasBmp = atlas
         val px = camera.spritePx()
-        val ordered = sim.actors.sortedBy { it.y }
+        sim.actors.sortBy { it.y }
+        val ordered = sim.actors
         val objs = OfficeMapData.OBJECTS
         val objCount = objs.size / 7
         var oi = 0
