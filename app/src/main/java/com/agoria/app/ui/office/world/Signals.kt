@@ -15,6 +15,7 @@ class AgentSignal(
     val needsApproval: Boolean,
     val place: SpotKind?,
     val building: Boolean,
+    val finishedBuild: Boolean,
     val detail: String,
 )
 
@@ -75,7 +76,13 @@ fun buildSignals(
                 it.status.lowercase() !in DONE_BUILD &&
                 nowMs - it.createdAt < RECENT_BUILD_MS
         }
-        out[a.id] = AgentSignal(a.status, needs, place, building, detail)
+        val finishedBuild = builds.any {
+            it.agentId == a.id &&
+                it.completedAt != null &&
+                it.status.lowercase() in DONE_BUILD &&
+                nowMs - it.completedAt!! < RECENT_BUILD_MS
+        }
+        out[a.id] = AgentSignal(a.status, needs, place, building, finishedBuild, detail)
     }
     return out
 }
