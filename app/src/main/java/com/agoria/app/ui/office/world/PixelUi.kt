@@ -161,7 +161,12 @@ fun PixelIconButton(
             .clickable(onClick = {
                 OfficeSound.play(OfficeSound.Fx.CLICK)
                 onClick()
-            }),
+            })
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                onClick(label = description) { onClick(); true }
+            },
         contentAlignment = Alignment.Center,
     ) {
         PixelPanel(modifier = Modifier.size(44.dp)) {
