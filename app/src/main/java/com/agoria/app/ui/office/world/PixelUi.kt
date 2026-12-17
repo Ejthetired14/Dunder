@@ -115,7 +115,7 @@ fun PixelButton(
     val visualHeight = if (small) 36.dp else 44.dp
     Box(
         modifier = modifier
-            .sizeIn(minHeight = 48.dp)
+            .heightIn(min = 48.dp)
             .clickable(onClick = {
                 OfficeSound.play(OfficeSound.Fx.CLICK)
                 onClick()
@@ -146,7 +146,8 @@ fun PixelIconButton(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier = modifier.sizeIn(minSize = 48.dp)
+        modifier = modifier
+            .size(48.dp)
             .clickable(onClick = {
                 OfficeSound.play(OfficeSound.Fx.CLICK)
                 onClick()
