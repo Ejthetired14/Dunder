@@ -49,13 +49,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.toDp
 
 private const val MAX_SCALE = 5f
 private const val DEFAULT_SCALE = 2f
@@ -471,22 +469,18 @@ fun OfficeWorld(
     // Per-hotspot TalkBack semantics: each tappable area on the map gets its own
     // clickable + semantics node so TalkBack can focus and activate it. The List view
     // (OfficeListScreen) remains the primary accessible fallback (T-AGENT-LIST-ACCESSIBILITY).
-    val density = LocalDensity.current
     for (h in OfficeLayout.hotspots) {
         Box(
             modifier = Modifier
                 .offset {
                     IntOffset(sx(h.x0.toFloat()).roundToInt(), sy(h.y0.toFloat()).roundToInt())
                 }
-                .size(
-                    width = with(density) { ((h.x1 - h.x0) * camera.scale).toDp() },
-                    height = with(density) { ((h.y1 - h.y0) * camera.scale).toDp() },
-                )
-                .clickable(onClick = { onHotspotNow(h) })
+                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                .clickable(onClick = { onHotspotNow(h); true })
                 .clearAndSetSemantics {
                     contentDescription = h.blurb
                     role = Role.Button
-                    onClick(label = h.pageTag() + " >") { onHotspotNow(h) }
+                    onClick(label = h.pageTag() + " >") { onHotspotNow(h); true }
                 }
         )
     }
