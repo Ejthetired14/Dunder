@@ -152,6 +152,9 @@ Status: DONE, DOING, TODO. "Verified" = compiled in CI; "Phone" = seen on the te
 | T-CARRY | Agent carries a finished build (crate icon) to a shelf in the workshop | Needs "build finished" signal. |
 | T-A11Y | Content descriptions for hotspots; keep List view as the accessible fallback | |
 | T-PERF | Profile on the Spark 20C (GPU overdraw, jank), drop labels/glow if needed | |
+| T-TEST-3 | Unit test for `HotspotDef.pageTag()` | Pure Kotlin function mapping hotspot IDs to page tags ("desk"->"APPROVALS", "board"->"DIRECTORY", etc.). JUnit 4, no Android. Acceptance: all 9 hotspot IDs map to correct tags. |
+| T-PERF-REVIEW | Audit `OfficeWorld` Canvas draw loop for per-frame allocations (Rule 4) | Code review only. Check for allocations in the ~30fps draw loop (bitmaps, objects, collections). No phone needed. |
+| T-OFFICE-BEHAVIOR | Verify agents route to their assigned spots | Code review of `OfficeGrid.route()` and `OfficeSim` agent placement. Agents should walk to their spot's (tx, ty) tile. No phone needed. |
 
 ### Done recently (kept short; details in the log)
 | ID | What | Status |
