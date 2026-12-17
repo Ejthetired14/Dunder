@@ -371,6 +371,19 @@ fun OfficeWorld(
                     dstSize = IntSize(px.roundToInt(), px.roundToInt()),
                     filterQuality = FilterQuality.None,
                 )
+                if (a.activity == Activity.CARRY) {
+                    drawRect(
+                        color = Pal.tan,
+                        topLeft = Offset(fx - px * 0.16f, fy - px * 1.05f),
+                        size = Size(px * 0.32f, px * 0.20f),
+                    )
+                    drawRect(
+                        color = Pal.ink,
+                        topLeft = Offset(fx - px * 0.16f, fy - px * 1.05f),
+                        size = Size(px * 0.32f, px * 0.20f),
+                        style = Stroke(width = 1.dp.toPx()),
+                    )
+                }
             }
         }
 

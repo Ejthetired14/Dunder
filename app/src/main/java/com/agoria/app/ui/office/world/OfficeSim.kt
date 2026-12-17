@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 enum class Activity {
     WORK, THINK, BROWSE, WEB, MAIL, SERVER, BUILD, MONEY,
-    COFFEE, MEET, LOUNGE, REST, SLEEP, CHAT, APPROVAL, ERROR, IDLE,
+    COFFEE, MEET, LOUNGE, REST, SLEEP, CHAT, APPROVAL, ERROR, IDLE, CARRY,
 }
 
 enum class Bubble { NONE, ALERT, TALK, THINK, ERROR, ZZZ }
@@ -56,6 +56,7 @@ fun Actor.statusText(): String {
         activity == Activity.MAIL -> "At the mail wall"
         activity == Activity.SERVER -> "In the server room"
         activity == Activity.BUILD -> "Building in the workshop"
+        activity == Activity.CARRY -> "Carrying finished build to shelf"
         activity == Activity.MONEY -> "In finance"
         activity == Activity.COFFEE -> "Getting coffee"
         activity == Activity.MEET -> "In the war room"
@@ -190,6 +191,7 @@ class OfficeSim {
             s.status == "error" -> "error"
             s.status == "paused" -> "rest"
             s.status == "sleeping" -> "sleep"
+            s.finishedBuild -> "carry"
             s.building -> "build"
             s.place != null -> "place:${s.place.name}"
             s.status == "thinking" -> "think"
@@ -209,6 +211,7 @@ class OfficeSim {
             key == "rest" -> go(a, freeSpot(a, SpotKind.LOUNGE), Activity.REST, FOREVER)
             key == "sleep" -> go(a, freeSpot(a, SpotKind.LOUNGE), Activity.SLEEP, FOREVER)
             key == "build" -> go(a, freeSpot(a, SpotKind.WORKSHOP), Activity.BUILD, FOREVER)
+            key == "carry" -> go(a, freeSpot(a, SpotKind.WORKSHOP), Activity.CARRY, FOREVER)
             key.startsWith("place:") -> {
                 val kind = SpotKind.valueOf(key.removePrefix("place:"))
                 val act = when (kind) {

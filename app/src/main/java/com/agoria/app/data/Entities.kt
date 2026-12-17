@@ -27,6 +27,8 @@ data class AgentEntity(
     val apiToken: String = "",
     /** If true, this agent cannot be deleted from the UI. Used for the Platform Engineer (the Boss's representative). */
     val isUndeletable: Boolean = false,
+    /** JSON array of routine entries: [{hour: Int, room: String}]. Empty means no routine. */
+    val routine: String = "",
 )
 
 @Entity(
