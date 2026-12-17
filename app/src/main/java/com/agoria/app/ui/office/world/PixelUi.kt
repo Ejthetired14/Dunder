@@ -235,7 +235,11 @@ fun PixelTextField(
                 .heightIn(min = if (singleLine) 44.dp else 88.dp)
                 .background(Pal.cream)
                 .border(2.dp, Pal.ink)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp)
+                .clearAndSetSemantics {
+                    contentDescription = label ?: value
+                    onClick(label = label ?: "Text field") { true }
+                },
         )
         if (hint != null) {
             Text(
