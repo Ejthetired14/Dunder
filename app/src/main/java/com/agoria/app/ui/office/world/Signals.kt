@@ -15,6 +15,7 @@ class AgentSignal(
     val needsApproval: Boolean,
     val place: SpotKind?,
     val building: Boolean,
+    val finishedBuild: Boolean,
     val detail: String,
 )
 
@@ -50,6 +51,7 @@ fun buildSignals(
     nowMs: Long,
 ): Map<String, AgentSignal> {
     val out = HashMap<String, AgentSignal>()
+    val hour = java.util.Calendar.getInstance().apply { timeInMillis = nowMs }.get(java.util.Calendar.HOUR_OF_DAY)
     for (a in agents) {
         val needs = a.status == "waiting_approval" ||
             approvals.any { it.agentId == a.id } ||
@@ -75,7 +77,46 @@ fun buildSignals(
                 it.status.lowercase() !in DONE_BUILD &&
                 nowMs - it.createdAt < RECENT_BUILD_MS
         }
-        out[a.id] = AgentSignal(a.status, needs, place, building, detail)
+        val finishedBuild = builds.any {
+            it.agentId == a.id &&
+                it.completedAt != null &&
+                it.status.lowercase() in DONE_BUILD &&
+                nowMs - it.completedAt!! < RECENT_BUILD_MS
+        }
+
+        // Check routine: if idle and routine matches current hour, set place
+        var routinePlace: SpotKind? = null
+        if (place == null && !building && !needs && a.routine.isNotBlank()) {
+            try {
+                val arr = org.json.JSONArray(a.routine)
+                for (i in 0 until arr.length()) {
+                    val entry = arr.getJSONObject(i)
+                    val h = entry.getInt("hour")
+                    val room = entry.getString("room")
+                    if (h == hour) {
+                        routinePlace = spotKindForRoom(room)
+                        break
+                    }
+                }
+            } catch (e: Exception) {
+                // Invalid routine JSON - ignore
+            }
+        }
+        val finalPlace = if (place != null) place else routinePlace
+
+        out[a.id] = AgentSignal(a.status, needs, finalPlace, building, finishedBuild, detail)
     }
     return out
+}
+
+private fun spotKindForRoom(room: String): SpotKind? = when (room.lowercase()) {
+    "library" -> SpotKind.LIBRARY
+    "web" -> SpotKind.WEB
+    "mail" -> SpotKind.MAIL
+    "server" -> SpotKind.SERVER
+    "workshop" -> SpotKind.WORKSHOP
+    "finance" -> SpotKind.FINANCE
+    "kitchen" -> SpotKind.KITCHEN
+    "lounge" -> SpotKind.LOUNGE
+    else -> null
 }
