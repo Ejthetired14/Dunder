@@ -245,9 +245,15 @@ set `place` to that room. Rooms: library, web, mail, server, workshop, finance, 
 - [x] T-BROWSER-OVERLAY-PIXEL: Agent browsers > tap View on a running browser: the header is a dark ink bar (agent name uppercase in cream, URL in tan) with square Reload and Close buttons; Reload reloads, Close and system Back both return. [VERIFIED CI]
 - [x] T-LISTVIEW-PIXEL (after CI is green, install the newest APK): open the office and tap the List button (or use the accessible List view). The List view has an ink top bar with square Map and Public action buttons (no round ripple). The latest diary entry shows in a cream PixelCard with ink text. Agent grid items are square PixelCards with ink text, no rounded corners. Open Agent browsers: list rows have square View buttons, agent names in PixelLabel, session info in PixelBody (tan/wood colours). No Material Card, TextButton, or rounded corners remain. [VERIFIED CI]
 
-- [x] T-AGENT-LIST-ACCESSIBILITY (after CI is green): turn on TalkBack, open the office, tap List. The top banner reads as one item. Each agent card is one item reading "<name>, <role>. Status: ... <latest note>", announces a button, and double-tap opens the agent page. Nothing in a card is read twice. Look is unchanged. [VERIFIED CI; phone check pending]
+- [x] T-AGENT-LIST-ACCESSIBILITY (after CI is green): turn on TalkBack, open the office, tap List. The top banner reads as one item. Each agent card is one item reading "<name>, <role>. Status: ... <latest note>", announces a button, and double-tap opens the agent page. Nothing in a card is read twice. Look is unchanged. [VERIFIED CI; phone check pending] [untested on phone]
 
-- [x] T-A11Y-SCREENS-1 (after CI is green): TalkBack on, open Home. Approvals banner reads as one button ("N approvals waiting. Next: ..."), double-tap opens Approvals. Each diary row is one button reading agent, kind, time, text. Each agent card is one button reading name, role, status, goal, latest note. Nothing is read twice; look unchanged. [VERIFIED CI; phone check pending]
+- [x] T-A11Y-SCREENS-1 (after CI is green): TalkBack on, open Home. Approvals banner reads as one button ("N approvals waiting. Next: ..."), double-tap opens Approvals. Each diary row is one button reading agent, kind, time, text. Each agent card is one button reading name, role, status, goal, latest note. Nothing is read twice; look unchanged. [VERIFIED CI; phone check pending] [untested on phone]
+
+- [ ] T-CARRY: Agent carries finished build (crate icon) to workshop shelf. [verified: CI green; untested on phone]
+
+- [ ] T-MSG: Room v9 migration - agent-to-agent say moved from diary to messages table. [verified: CI green; untested on phone]
+
+- [ ] T-ROUTINES: Room v10 migration - per-agent routines with signals integration. [verified: CI green; untested on phone]
 
 - [x] T-A11Y-TARGETS: install the newest CI APK. Open Home, Agent page, Settings. Every PixelButton / PixelIconButton is tappable with a finger pad (48 dp touch target) even though the drawn box stays 44 dp (36 dp small). No visual boxes grew larger. No round Material controls remain. [VERIFIED CI]
 

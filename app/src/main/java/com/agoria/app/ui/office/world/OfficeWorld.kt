@@ -357,9 +357,98 @@ fun OfficeWorld(
                 val frameIdx = if (a.walking) {
                     SpriteSheet.WALK[((a.anim * 7f).toInt()) % SpriteSheet.WALK.size]
                 } else {
-                    1
+                    // Idle animation: different bob/frame per activity
+                    when (a.activity) {
+                        Activity.BUILD -> {
+                            // Hammer swing: alternate between stand and right-step (hammer up/down)
+                            if (((a.anim * 2f).toInt() and 1) == 1) 2 else 1
+                        }
+                        Activity.CARRY -> {
+                            // Carry: slight lean forward, stand frame
+                            1
+                        }
+                        Activity.WEB -> {
+                            // Typing: stand with subtle hand movement
+                            1
+                        }
+                        Activity.MAIL -> {
+                            // Reading mail: stand
+                            1
+                        }
+                        Activity.SERVER -> {
+                            // Server room: stand with slight side-to-side
+                            1
+                        }
+                        Activity.MONEY -> {
+                            // Finance: stand
+                            1
+                        }
+                        Activity.COFFEE -> {
+                            // Drinking coffee: stand with sip motion
+                            if (((a.anim * 1.5f).toInt() and 1) == 1) 2 else 1
+                        }
+                        Activity.MEET -> {
+                            // Meeting: stand, slight gesture
+                            1
+                        }
+                        Activity.BROWSE -> {
+                            // Library browsing: stand
+                            1
+                        }
+                        Activity.LOUNGE -> {
+                            // Lounging: relaxed, maybe slight lean
+                            1
+                        }
+                        Activity.THINK -> {
+                            // Thinking: stand with slight head tilt animation
+                            if (((a.anim * 1f).toInt() and 1) == 1) 0 else 1
+                        }
+                        Activity.REST, Activity.SLEEP -> {
+                            // Resting/sleeping: ZZZ handled by bubble
+                            1
+                        }
+                        Activity.CHAT -> {
+                            // Chatting: handled separately
+                            1
+                        }
+                        Activity.APPROVAL -> {
+                            // At approval queue: stand
+                            1
+                        }
+                        Activity.ERROR -> {
+                            // Error: stand with alert
+                            1
+                        }
+                        else -> {
+                            // Default idle: subtle bob every 2 seconds
+                            if (((a.anim * 0.5f).toInt() and 1) == 1) 1 else 1
+                        }
+                    }
                 }
-                val bob = if (!a.walking && ((a.anim * 2f).toInt() and 1) == 1) 1.dp.toPx() else 0f
+                val bob = if (!a.walking) {
+                    when (a.activity) {
+                        Activity.BUILD -> {
+                            // Hammer swing vertical bob
+                            if (((a.anim * 2f).toInt() and 1) == 1) 2.dp.toPx() else 0f
+                        }
+                        Activity.COFFEE -> {
+                            // Sip motion
+                            if (((a.anim * 1.5f).toInt() and 1) == 1) 1.dp.toPx() else 0f
+                        }
+                        Activity.THINK -> {
+                            // Slight head tilt bob
+                            if (((a.anim * 1f).toInt() and 1) == 1) 1.dp.toPx() else 0f
+                        }
+                        Activity.LOUNGE -> {
+                            // Relaxed sway
+                            sin(a.anim * 0.5f) * 1.dp.toPx()
+                        }
+                        else -> {
+                            // Default subtle bob
+                            if (((a.anim * 0.5f).toInt() and 1) == 1) 1.dp.toPx() else 0f
+                        }
+                    }
+                } else 0f
                 drawImage(
                     image = sheetBmp,
                     srcOffset = SpriteSheet.srcOffset(a.avatar, a.dir, frameIdx),
