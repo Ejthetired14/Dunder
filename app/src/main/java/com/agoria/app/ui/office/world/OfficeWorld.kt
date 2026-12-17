@@ -406,6 +406,20 @@ fun OfficeWorld(
             }
         }
 
+        // Room activity: subtle glow around rooms where agents are currently present.
+        // Count agents per spotKind (from their current spot/activity).
+        val roomCounts = mutableMapOf<SpotKind, Int>()
+        for (a in ordered) {
+            val s = signals[a.agentId]
+            val kind = s?.place ?: a.spot?.kind
+            if (kind != null) {
+                roomCounts[kind] = roomCounts.getOrDefault(kind, 0) + 1
+            }
+        }
+        for ((kind, count) in roomCounts) {
+            drawRoomActivityGlow(kind, count, px, sx, sy, sim, camera)
+        }
+
         // Pass 2: bubbles and name tags on top of everything.
         val showTags = camera.scale >= 1.6f
         for (a in ordered) {
@@ -651,4 +665,43 @@ private fun DrawScope.drawDebug(cam: CameraState) {
             style = Stroke(1.5.dp.toPx()),
         )
     }
+}
+
+private fun DrawScope.drawRoomActivityGlow(spotKind: SpotKind, count: Int, px: Float, sx: (Float) -> Float, sy: (Float) -> Float, sim: OfficeSim, camera: CameraState) {
+    if (count == 0) return
+    val (cx, cy, r) = roomGlowParams(spotKind)
+    if (cx < 0 || cy < 0) return
+    val baseAlpha = 0.08f + (count.toFloat() * 0.04f).coerceAtMost(0.24f)
+    val pulse = (sin(sim.elapsed * 1.5f) * 0.02f + 0.02f).coerceIn(0f, 0.04f)
+    val alpha = (baseAlpha + pulse).coerceIn(0f, 0.28f)
+    val color = when (spotKind) {
+        SpotKind.LIBRARY -> Color(0xFF4A90D9).copy(alpha = alpha)     // teal
+        SpotKind.WEB -> Color(0xFF6B8E23).copy(alpha = alpha)         // olive
+        SpotKind.MAIL -> Color(0xFFD4A017).copy(alpha = alpha)        // gold
+        SpotKind.SERVER -> Color(0xFF8A2BE2).copy(alpha = alpha)      // violet
+        SpotKind.FINANCE -> Color(0xFF2E8B57).copy(alpha = alpha)     // sea green
+        SpotKind.WORKSHOP -> Color(0xFFCD853F).copy(alpha = alpha)    // peru
+        SpotKind.KITCHEN -> Color(0xFFE67E22).copy(alpha = alpha)     // orange
+        SpotKind.LOUNGE -> Color(0xFF8FBC8F).copy(alpha = alpha)      // dark sea green
+        SpotKind.MEETING -> Color(0xFFB8860B).copy(alpha = alpha)     // dark goldenrod
+        else -> Color(0xFF999999).copy(alpha = alpha)
+    }
+    drawCircle(
+        color = color,
+        center = Offset(sx(cx), sy(cy)),
+        radius = r * camera.scale,
+    )
+}
+
+private fun roomGlowParams(kind: SpotKind): Triple<Float, Float, Float> = when (kind) {
+    SpotKind.LIBRARY -> Triple(160f, 420f, 80f)      // library hotspot center-ish
+    SpotKind.WEB -> Triple(512f, 450f, 96f)           // web room
+    SpotKind.MAIL -> Triple(640f, 580f, 48f)          // mail
+    SpotKind.SERVER -> Triple(544f, 1184f, 128f)      // server room
+    SpotKind.FINANCE -> Triple(144f, 1472f, 64f)      // finance
+    SpotKind.WORKSHOP -> Triple(160f, 1184f, 96f)     // workshop
+    SpotKind.KITCHEN -> Triple(512f, 680f, 80f)       // kitchen (approximate)
+    SpotKind.LOUNGE -> Triple(512f, 800f, 80f)        // lounge (approximate)
+    SpotKind.MEETING -> Triple(384f, 800f, 64f)       // meeting
+    else -> Triple(-1f, -1f, 0f)
 }
