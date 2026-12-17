@@ -430,7 +430,7 @@ class AgentRuntime(
                 if (peer == null || text.isBlank()) {
                     log("${agent.name} tried to talk to someone who is not in the office.", "error")
                 } else {
-                    repo.addDiary(agentId, "say", AgentPolicy.sayLine(peer.name, text), 2)
+                    repo.addMessage(peer.id, "assistant", AgentPolicy.sayLine(peer.name, text))
                     log("${agent.name} said something to ${peer.name}.")
                 }
             }
