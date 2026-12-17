@@ -102,7 +102,8 @@ fun PixelPanel(
     }
 }
 
-/** `small = true` gives a 36 dp tall, 11 sp variant for dense cards. Default look is unchanged. */
+/** `small = true` gives a 36 dp tall, 11 sp variant for dense cards. Default look is unchanged.
+ * Touch target is at least 48 dp (accessibility) while the drawn box stays at 44 / 36 dp. */
 @Composable
 fun PixelButton(
     text: String,
@@ -111,22 +112,29 @@ fun PixelButton(
     fill: Color = Pal.amber,
     small: Boolean = false,
 ) {
+    val visualHeight = if (small) 36.dp else 44.dp
     Box(
         modifier = modifier
-            .heightIn(min = if (small) 36.dp else 44.dp)
-            .background(fill)
-            .border(2.dp, Pal.ink)
+            .sizeIn(minHeight = 48.dp)
             .clickable(onClick = {
                 OfficeSound.play(OfficeSound.Fx.CLICK)
                 onClick()
-            })
-            .padding(horizontal = if (small) 10.dp else 14.dp),
+            }),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text.uppercase(),
-            style = if (small) PixelLabel.copy(fontSize = 11.sp) else PixelLabel,
-        )
+        Box(
+            modifier = Modifier
+                .heightIn(min = visualHeight)
+                .background(fill)
+                .border(2.dp, Pal.ink)
+                .padding(horizontal = if (small) 10.dp else 14.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text.uppercase(),
+                style = if (small) PixelLabel.copy(fontSize = 11.sp) else PixelLabel,
+            )
+        }
     }
 }
 
@@ -137,22 +145,27 @@ fun PixelIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PixelPanel(modifier = modifier.size(44.dp)) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(onClick = {
-                    OfficeSound.play(OfficeSound.Fx.CLICK)
-                    onClick()
-                }),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = description,
-                tint = Pal.ink,
-                modifier = Modifier.size(22.dp),
-            )
+    Box(
+        modifier = modifier.sizeIn(minSize = 48.dp)
+            .clickable(onClick = {
+                OfficeSound.play(OfficeSound.Fx.CLICK)
+                onClick()
+            }),
+        contentAlignment = Alignment.Center,
+    ) {
+        PixelPanel(modifier = Modifier.size(44.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = description,
+                    tint = Pal.ink,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }

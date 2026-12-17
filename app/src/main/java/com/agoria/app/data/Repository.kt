@@ -168,6 +168,17 @@ class Repository(
         }
     }
 
+    /** Repairs existing installs where the Platform Engineer's avatarIndex is outside the valid 0..7
+     * range (e.g. old seed had 8). Never overwrites a value the owner picked. */
+    suspend fun ensureSeedAgents() {
+        db.withTransaction {
+            val pe = db.agentDao().get("seed-platform-engineer") ?: return@withTransaction
+            if (pe.avatarIndex !in 0..7) {
+                db.agentDao().update(pe.copy(avatarIndex = 0, updatedAt = Time.now()))
+            }
+        }
+    }
+
     /**
      * Keeps the installed skills aligned with [SkillCatalog]: rows for skills that no
      * longer exist are removed, and missing ones are added or refreshed.

@@ -62,6 +62,7 @@ class AgoriaApplication : Application() {
 
         appScope.launch {
             repository.seedIfNeeded()
+            repository.ensureSeedAgents()
             // One full snapshot a day, so no upgrade can ever leave the office with nothing.
             repository.writeAutoBackup()
             // DATA-2: prune stale logs, messages, approvals and diary on startup.
