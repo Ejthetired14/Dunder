@@ -262,6 +262,11 @@ fun PixelSwitch(
                 OfficeSound.play(OfficeSound.Fx.CLICK)
                 onChange(!checked)
             })
+            .clearAndSetSemantics {
+                contentDescription = if (checked) "On" else "Off"
+                role = Role.Switch
+                onClick(label = if (checked) "Turn off switch" else "Turn on switch") { onChange(!checked); true }
+            }
             .padding(3.dp),
         contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
