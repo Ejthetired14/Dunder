@@ -45,6 +45,17 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.toDp
 
 private const val MAX_SCALE = 5f
 private const val DEFAULT_SCALE = 2f
@@ -210,45 +221,39 @@ fun OfficeWorld(
         }
     }
 
-    Canvas(
-        modifier = modifier
-            .fillMaxSize()
-            .onSizeChanged { size ->
-                camera.viewW = size.width.toFloat()
-                camera.viewH = size.height.toFloat()
-                camera.onResize()
-            }
-            .pointerInput(camera) {
-                detectTransformGestures { centroid, pan, zoom, _ ->
-                    camera.transform(centroid, pan, zoom)
-                }
-            }
-            .pointerInput(sim, camera) {
-                detectTapGestures { tap ->
-                    val hit = hitActor(sim, camera, tap, 26.dp.toPx())
-                    val world = camera.screenToWorld(tap)
-                    if (hit != null) {
-                        onSelectNow(hit.agentId)
-                        onHotspotNow(null)
-                    } else {
-                        val hs = OfficeLayout.hotspots
-                            .filter { world.x >= it.x0 && world.x <= it.x1 && world.y >= it.y0 && world.y <= it.y1 }
-                            .minByOrNull { it.area }
-                        onSelectNow(null)
-                        onHotspotNow(hs)
-                    }
-                    if (debugNow) onDebugTapNow(world)
-                }
-            },
-    ) {
-        if (frame == Long.MIN_VALUE) return@Canvas // reading `frame` is what schedules each redraw
+    fun sx(wx: Float): Float = (wx - camera.cx) * camera.scale + camera.viewW / 2f
+    fun sy(wy: Float): Float = (wy - camera.cy) * camera.scale + camera.viewH / 2f
 
-        drawRect(Pal.ink)
-        val s = camera.scale
-        val halfW = camera.viewW / 2f
-        val halfH = camera.viewH / 2f
-        fun sx(wx: Float): Float = (wx - camera.cx) * s + halfW
-        fun sy(wy: Float): Float = (wy - camera.cy) * s + halfH
+    Box(modifier = modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .onSizeChanged { size ->
+                    camera.viewW = size.width.toFloat()
+                    camera.viewH = size.height.toFloat()
+                    camera.onResize()
+                }
+                .pointerInput(camera) {
+                    detectTransformGestures { centroid, pan, zoom, _ ->
+                        camera.transform(centroid, pan, zoom)
+                    }
+                }
+                .pointerInput(sim, camera) {
+                    detectTapGestures { tap ->
+                        val hit = hitActor(sim, camera, tap, 26.dp.toPx())
+                        val world = camera.screenToWorld(tap)
+                        if (hit != null) {
+                            onSelectNow(hit.agentId)
+                            onHotspotNow(null)
+                        } else if (debugNow) {
+                            onDebugTapNow(world)
+                        }
+                    }
+                },
+        ) {
+            if (frame == Long.MIN_VALUE) return@Canvas // reading `frame` is what schedules each redraw
+
+            drawRect(Pal.ink)
 
         val baseBmp = baseImage
         if (baseBmp != null) {
@@ -377,7 +382,7 @@ fun OfficeWorld(
                 drawRect(
                     color = Pal.amber,
                     topLeft = Offset(sx(hs.x0.toFloat()), sy(hs.y0.toFloat())),
-                    size = Size((hs.x1 - hs.x0) * s, (hs.y1 - hs.y0) * s),
+                    size = Size((hs.x1 - hs.x0) * camera.scale, (hs.y1 - hs.y0) * camera.scale),
                     style = Stroke(width = 2.dp.toPx()),
                 )
             }
@@ -461,6 +466,29 @@ fun OfficeWorld(
             val d = OfficeLayout.deskHotspot
             drawAlert(sx(d.ax.toFloat()), sy(d.ay.toFloat()), sim.elapsed, Pal.amber)
         }
+    }
+
+    // Per-hotspot TalkBack semantics: each tappable area on the map gets its own
+    // clickable + semantics node so TalkBack can focus and activate it. The List view
+    // (OfficeListScreen) remains the primary accessible fallback (T-AGENT-LIST-ACCESSIBILITY).
+    val density = LocalDensity.current
+    for (h in OfficeLayout.hotspots) {
+        Box(
+            modifier = Modifier
+                .offset {
+                    IntOffset(sx(h.x0.toFloat()).roundToInt(), sy(h.y0.toFloat()).roundToInt())
+                }
+                .size(
+                    width = with(density) { ((h.x1 - h.x0) * camera.scale).toDp() },
+                    height = with(density) { ((h.y1 - h.y0) * camera.scale).toDp() },
+                )
+                .clickable(onClick = { onHotspotNow(h) })
+                .clearAndSetSemantics {
+                    contentDescription = h.blurb
+                    role = Role.Button
+                    onClick(label = h.pageTag() + " >") { onHotspotNow(h) }
+                }
+        )
     }
 }
 
