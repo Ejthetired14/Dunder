@@ -13,8 +13,8 @@ android {
         applicationId = "com.agoria.app"
         minSdk = 33
         targetSdk = 35
-        versionCode = 249
-        versionName = "1.0.249"
+        versionCode = 257
+        versionName = "1.0.257"
 
         vectorDrawables {
             useSupportLibrary = true
