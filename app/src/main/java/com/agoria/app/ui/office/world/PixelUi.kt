@@ -50,6 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Dialog
 import kotlin.math.roundToInt
@@ -119,7 +123,12 @@ fun PixelButton(
             .clickable(onClick = {
                 OfficeSound.play(OfficeSound.Fx.CLICK)
                 onClick()
-            }),
+            })
+            .clearAndSetSemantics {
+                contentDescription = text.uppercase()
+                role = Role.Button
+                onClick(label = text.uppercase()) { onClick() }
+            },
         contentAlignment = Alignment.Center,
     ) {
         Box(
