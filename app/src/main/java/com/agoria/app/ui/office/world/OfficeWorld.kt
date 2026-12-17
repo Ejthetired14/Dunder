@@ -491,6 +491,7 @@ fun OfficeWorld(
         )
     }
 }
+}
 
 /** What the tag over a tappable area says: the page it opens. */
 private fun HotspotDef.pageTag(): String = when (id) {
