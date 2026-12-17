@@ -306,6 +306,9 @@ fun OfficeWorld(
                 }
                 k += 7
             }
+
+            // Enhanced seasonal effects: animated parol glow + twinkling string lights
+            drawSeasonalEffects(sx, sy, sim.elapsed, camera)
         }
 
         // Furniture and agents are drawn together, back to front, so an agent sitting behind a
@@ -622,6 +625,88 @@ private fun DrawScope.drawZzz(cx: Float, headY: Float, t: Float) {
         drawZ(x, y, u, Pal.cream)
         x += 4.dp.toPx()
         y -= 8.dp.toPx()
+    }
+}
+
+/** Enhanced seasonal effects: animated parol glow and twinkling string lights during Christmas season. */
+private fun DrawScope.drawSeasonalEffects(
+    sx: (Float) -> Float,
+    sy: (Float) -> Float,
+    elapsed: Float,
+    camera: CameraState,
+) {
+    // Parol lanterns: gentle golden pulse (they're the star-shaped lanterns at the top of the hall)
+    val parolPositions = listOf(
+        Triple(160f, 120f, 24f),   // top left parol
+        Triple(544f, 120f, 24f),   // top right parol
+    )
+    for ((cx, cy, r) in parolPositions) {
+        val pulse = (sin(elapsed * 0.8f) * 0.15f + 0.85f).coerceIn(0.5f, 1f)
+        val alpha = (0.6f * pulse).coerceIn(0.3f, 0.9f)
+        val color = Color(0xFFFFD700).copy(alpha = alpha) // gold
+        val glowColor = Color(0xFFFFA500).copy(alpha = alpha * 0.5f) // orange glow
+        drawCircle(
+            brush = Brush.radialGradient(listOf(glowColor, color, Color.Transparent), center = Offset(sx(cx), sy(cy)), radius = r * camera.scale * 1.5f),
+            radius = r * camera.scale * 1.5f,
+            center = Offset(sx(cx), sy(cy)),
+        )
+        drawCircle(
+            color = color,
+            radius = r * camera.scale * pulse,
+            center = Offset(sx(cx), sy(cy)),
+        )
+    }
+
+    // String lights along the hall walls: random twinkle
+    val stringLightPositions = listOf(
+        listOf(
+            Triple(48f, 42f, 8f), Triple(96f, 42f, 8f), Triple(144f, 42f, 8f), Triple(192f, 42f, 8f),
+            Triple(240f, 42f, 8f), Triple(288f, 42f, 8f), Triple(336f, 42f, 8f), Triple(384f, 42f, 8f),
+            Triple(432f, 42f, 8f), Triple(480f, 42f, 8f), Triple(528f, 42f, 8f), Triple(576f, 42f, 8f),
+            Triple(624f, 42f, 8f),
+        ),
+        listOf(
+            Triple(48f, 386f, 6f), Triple(96f, 386f, 6f), Triple(144f, 386f, 6f), Triple(192f, 386f, 6f),
+            Triple(240f, 386f, 6f), Triple(288f, 386f, 6f), Triple(336f, 386f, 6f), Triple(384f, 386f, 6f),
+            Triple(432f, 386f, 6f), Triple(480f, 386f, 6f), Triple(528f, 386f, 6f), Triple(576f, 386f, 6f),
+            Triple(624f, 386f, 6f),
+        ),
+        listOf(
+            Triple(48f, 674f, 6f), Triple(96f, 674f, 6f), Triple(144f, 674f, 6f), Triple(192f, 674f, 6f),
+            Triple(240f, 674f, 6f), Triple(288f, 674f, 6f), Triple(336f, 674f, 6f), Triple(384f, 674f, 6f),
+            Triple(432f, 674f, 6f), Triple(480f, 674f, 6f), Triple(528f, 674f, 6f), Triple(576f, 674f, 6f),
+            Triple(624f, 674f, 6f),
+        ),
+        listOf(
+            Triple(48f, 1090f, 6f), Triple(96f, 1090f, 6f), Triple(144f, 1090f, 6f), Triple(192f, 1090f, 6f),
+            Triple(240f, 1090f, 6f), Triple(288f, 1090f, 6f), Triple(336f, 1090f, 6f), Triple(384f, 1090f, 6f),
+            Triple(432f, 1090f, 6f), Triple(480f, 1090f, 6f), Triple(528f, 1090f, 6f), Triple(576f, 1090f, 6f),
+            Triple(624f, 1090f, 6f),
+        ),
+        listOf(
+            Triple(48f, 1378f, 6f), Triple(96f, 1378f, 6f), Triple(144f, 1378f, 6f), Triple(192f, 1378f, 6f),
+            Triple(240f, 1378f, 6f), Triple(288f, 1378f, 6f), Triple(336f, 1378f, 6f), Triple(384f, 1378f, 6f),
+            Triple(432f, 1378f, 6f), Triple(480f, 1378f, 6f), Triple(528f, 1378f, 6f), Triple(576f, 1378f, 6f),
+            Triple(624f, 1378f, 6f),
+        ),
+    )
+    val lightColors = listOf(Color(0xFFFFFFFF), Color(0xFFFFD700), Color(0xFFFF69B4), Color(0xFF00BFFF), Color(0xFF32CD32))
+    for ((rowIdx, row) in stringLightPositions.withIndex()) {
+        for ((colIdx, (cx, cy, r)) in row.withIndex()) {
+            // Each light has its own phase based on position for organic twinkle
+            val phase = (rowIdx * 13 + colIdx * 7) * 0.1f
+            val twinkle = (sin(elapsed * 1.2f + phase) * 0.5f + 0.5f).coerceIn(0f, 1f)
+            // Only show bright twinkles occasionally
+            if (twinkle > 0.7f) {
+                val colorIdx = ((rowIdx + colIdx) * 3) % lightColors.size
+                val alpha = (twinkle * 0.9f).coerceIn(0f, 1f)
+                drawCircle(
+                    color = lightColors[colorIdx].copy(alpha = alpha),
+                    radius = r * camera.scale * (0.5f + twinkle * 0.5f),
+                    center = Offset(sx(cx), sy(cy)),
+                )
+            }
+        }
     }
 }
 
