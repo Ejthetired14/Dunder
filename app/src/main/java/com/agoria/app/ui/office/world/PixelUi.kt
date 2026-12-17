@@ -127,7 +127,7 @@ fun PixelButton(
             .clearAndSetSemantics {
                 contentDescription = text.uppercase()
                 role = Role.Button
-                onClick(label = text.uppercase()) { onClick() }
+                onClick(label = text.uppercase()) { onClick(); true }
             },
         contentAlignment = Alignment.Center,
     ) {
