@@ -386,6 +386,11 @@ fun PixelSlider(
                         latestOnChange(valueAt(change.position.x))
                     },
                 )
+            }
+            .clearAndSetSemantics {
+                contentDescription = "Slider ${(fraction * 100).roundToInt()}%"
+                role = Role.Slider
+                onClick(label = "Slider ${(fraction * 100).roundToInt()}%") { true }
             },
         contentAlignment = Alignment.CenterStart,
     ) {
