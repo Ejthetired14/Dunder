@@ -114,8 +114,10 @@ class Repository(
                     // Existing agent: enforce undeletable and github connector for Platform Engineer
                     if (seedAgent.id == "seed-platform-engineer") {
                         var needsUpdate = false
+                        val repairedAvatar = if (existing.avatarIndex !in 0..7) 0 else existing.avatarIndex
                         val updated = existing.copy(
                             isUndeletable = true,
+                            avatarIndex = repairedAvatar,
                             allowedConnectors = if (existing.allowedConnectors.contains("github")) existing.allowedConnectors else (existing.allowedConnectors + ",github").trim { it == ',' },
                         ).also { if (it != existing) needsUpdate = true }
                         if (needsUpdate) db.agentDao().update(updated)
@@ -167,7 +169,6 @@ class Repository(
             }
         }
     }
-
     /**
      * Keeps the installed skills aligned with [SkillCatalog]: rows for skills that no
      * longer exist are removed, and missing ones are added or refreshed.

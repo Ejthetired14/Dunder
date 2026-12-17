@@ -94,6 +94,26 @@ Data flow: Room -> repository -> `AgoriaViewModel` flows -> `OfficeScreen` -> `b
 `OfficeSim.applySignals()` -> actors walk to rooms; renderer draws base map + y-sorted furniture
 and agents. Taps: agent -> card; hotspot -> room card or directory; desk -> `DeskPanel`.
 
+## 3.5. How to make elements (map, furniture, objects)
+
+1. Map and furniture are **code, not AI images**. Python + Pillow draws them on a 32 px tile grid
+   (22 x 52 tiles, see `OfficeMapData.kt`: `COLS = 22`, `ROWS = 52`, `TILE = 32`).
+2. `tools/office_gen/gen_core.py` has the palette and primitives: `rect`, `orect`, `bevel` (light
+   top/left, dark bottom/right), `ellipse_o`, `speckle`, and a 3x5 pixel font (`text`, `text_w`).
+3. New object: plan its size in pixels, draw it from those primitives with a dark outline, flat
+   fills and 2-3 shades per material, then place it in `tools/office_gen/gen_office.py`. Read how
+   an existing similar object registers collision, spots and tap areas, and copy that pattern.
+4. Build: `cd tools/office_gen && python3 gen_office.py && python3 export_kotlin.py`. Copy both
+   PNGs to `app/src/main/res/drawable-nodpi/` and `OfficeMapData.kt` to `ui/office/world/`.
+   **Never hand-edit these generated outputs.**
+5. View the PNG at 4x nearest-neighbour scale and fix what looks wrong before committing.
+6. Characters come from `office_sprites.png` (384x256): 8 characters, 4 across and 2 down. Each is
+   3 frames (left step, stand, right step) by 4 rows (down, left, right, up) of 32 px. No generator
+   for it was seen in `tools/office_gen`.
+7. UI elements are Compose: `PixelPanel`, `PixelCard`, `PixelButton`, `PixelTextField`,
+   `PixelSwitch`, `PixelDialog`. Square corners, 2 dp ink border, hard shadow, `Pal` colours,
+   `FilterQuality.None` for bitmaps.
+
 ## 4. Task board
 
 Status: DONE, DOING, TODO. "Verified" = compiled in CI; "Phone" = seen on the test phone.
@@ -129,6 +149,7 @@ Status: DONE, DOING, TODO. "Verified" = compiled in CI; "Phone" = seen on the te
 | T-SCREENS | Restyle every page to the pixel look | Specs in section 5. Settings is done in code (PR #18 + T-SETTINGS-PIXEL-PR2). Remaining: audit Home/Agent/Approvals/Connectors/Project/Diary/Browsers for leftover `RoundedCornerShape`, Material buttons, switches, text fields, `AlertDialog`, `CircularProgressIndicator`. Onboarding DONE in code (untested). |
 | T-A11Y-PHONE | Phone test TalkBack on all screens (T-A11Y-SCREENS-1, T-A11Y-SCREENS-2, T-AGENT-LIST-ACCESSIBILITY) | All three accessibility tasks are VERIFIED in CI but untested on the Spark 20C. Turn on TalkBack and verify: Home approvals banner + diary rows + agent cards; Approvals/Connectors/Project/Diary/Agent page rows + clickables; OfficeListScreen AgentDesk cards. Nothing read twice; double-tap opens correct page. |
 | T-A11Y-TARGETS | Touch targets under 48 dp: `CopyMessageButton` (28 dp) and `PixelTabs` (min 40 dp) in `AgentScreen.kt`, the private `PixelTabs` copies in `ProjectScreen.kt` / `ApprovalsScreen.kt`, `PixelButton(small = true)` (36 dp) and `PixelIconButton` (44 dp) in `PixelUi.kt` | Keep the pixel look: grow the clickable area, not the drawn box (outer `Box(Modifier.heightIn(min = 48.dp))` or `Modifier.minimumInteractiveComponentSize()` around the drawn square). Found during the T-SCREENS-REMAINING audit; not measured on the Spark 20C. Owner may prefer the drawn size unchanged, so ask before enlarging visibly. |
+| T-PLATFORM-ENGINEER | Platform Engineer sprite looks like other agents and is customizable | Seed `avatarIndex` 8 -> 0 in `SeedData.kt`; `ensureSeedAgents()` repairs existing installs where `avatarIndex !in 0..7`; `Common.kt`/`OfficeWorld.kt`/`OfficeSim.kt` all use `coerceIn(0, 7)` with no special-case override. |
 | T-MSG | Real `agent_messages` table instead of diary `say` entries | Needs Room version bump + migration. Spec in section 5. |
 | T-ROUTINES | Per-agent routines (e.g. "checks the server room every morning") | Spec in section 5. |
 | T-CARRY | Agent carries a finished build (crate icon) to a shelf in the workshop | Needs "build finished" signal. |
@@ -222,6 +243,10 @@ set `place` to that room. Rooms: library, web, mail, server, workshop, finance, 
 
 - [x] T-A11Y-SCREENS-1 (after CI is green): TalkBack on, open Home. Approvals banner reads as one button ("N approvals waiting. Next: ..."), double-tap opens Approvals. Each diary row is one button reading agent, kind, time, text. Each agent card is one button reading name, role, status, goal, latest note. Nothing is read twice; look unchanged. [VERIFIED CI; phone check pending]
 
+- [ ] T-A11Y-TARGETS: install the newest CI APK. Open Home, Agent page, Settings. Every PixelButton / PixelIconButton is tappable with a finger pad (48 dp touch target) even though the drawn box stays 44 dp (36 dp small). No visual boxes grew larger. No round Material controls remain.
+
+- [ ] T-PLATFORM-ENGINEER: install the newest CI APK. Open the office: the Platform Engineer sprite looks the same as other agents (sprite 0, facing down, stand frame), with the gold badge in AgentAvatar. Open the Platform Engineer's agent page: avatar picker lets you pick any of the 8 sprites; the office map and card update to match. Existing installs that had avatarIndex 8 are repaired to 0 on startup; a value the owner picked is kept.
+
 - [ ] T-CARDCOLOR: Home (amber approvals banner, navy hero card, runtime card, diary rows), Agent cards and every Settings card: text readable, spacing unchanged (no double padding), Reset dialog text dark on cream.
 
 - [ ] T-SETTINGS-NAV: Settings > Revenue > Payment Connectors: with no payment connector, "Open Connectors" opens the Connectors page; with one, "Configure" does the same; BACK TO OFFICE returns to the office.
@@ -253,6 +278,8 @@ set `place` to that room. Rooms: library, web, mail, server, workshop, finance, 
 ## 6. Log (newest first; append, never rewrite)
 
 Format: `YYYY-MM-DD HH:MM  who  task  what happened  [verified / phone / untested]`
+
+- 2026-12-17  Kilo Code  T-A11Y-TARGETS + T-PLATFORM-ENGINEER + how-to-make-elements docs  PixelButton/PixelIconButton: 48 dp touch target, 44/36 dp drawn box; Platform Engineer seed avatarIndex 8->0 + ensureSeedAgents() repair + AgoriaApplication wiring; added section 3.5 "How to make elements", task board rows T-A11Y-TARGETS/T-PLATFORM-ENGINEER, section 7 phone checks. Not yet compiled or CI-run. [untested]
 
 - 2026-11-29 (time not recorded)  Claude (Anthropic chat)  T-SCREENS-REMAINING + T-STATUSDOT-CLEAN  Applied patch to main via direct push (owner instruction). HomeScreen.kt: removed unused imports ColumnScope, PixelPanel. Common.kt: StatusDot dead rememberInfiniteTransition animation block removed (pulse was never read), dropped imports RepeatMode/animateFloat/infiniteRepeatable/rememberInfiniteTransition/tween/getValue/draw.alpha. First CI run failed (Unresolved reference 'Alignment' — accidentally removed with animation imports); fixed by re-adding Alignment import, pushed commit e5df05e. CI: both "Build Debug & Release APK" runs green on commit e5df05e. NOT compiled locally — no Java/Android SDK in sandbox; verified via CI only. [verified: CI green]
 - 2026-11-29 10:54  Claude (Anthropic chat)  T-SCREENS-REMAINING + T-STATUSDOT-CLEAN  Read this tracker and the three files from main (blob SHAs: HomeScreen.kt 27f2e8c, Common.kt 00b3a42, AgentScreen.kt d51667f). Findings: (1) `AgentScreen.kt` has no Material widget leftovers and no unused import; `Icon`, `Text`, `MaterialTheme`, `ExperimentalMaterial3Api` are the only Material imports and all are used (the guard test allows them). (2) `HomeScreen.kt`: both `SectionHeader` callers ("The agents", "Live diary") pass `actionLabel`+`onAction`, so both render `PixelButton(small = true)`; unused imports `ColumnScope` and `PixelPanel`. (3) `Common.kt`: `StatusDot` computed `pulse` with `rememberInfiniteTransition` but never used it, so the dot never pulsed while the animation kept running for every avatar; the old log note that `alpha` was kept "because `copy(alpha = ...)` matches its name" was wrong (named arguments do not need the import), so `draw.alpha` was unused too. (4) T-COMMON-CLEAN was already on main although this board said NOT PUSHED; status corrected. Fix is `apply_t_screens_remaining.py` (exact-anchor, idempotent, refuses to drop an import that is still used); it edits only imports and the body of `StatusDot`. Dry-run only on fixtures of the real anchors in the chat sandbox. NOT COMPILED (no Android SDK, no network), so compile risk is: an import I dropped that is still needed (CI would say `Unresolved reference`), or a `by` delegate I missed needing `getValue`. Found but not done: touch targets below 48 dp (new task T-A11Y-TARGETS). [untested: not compiled, not on a phone]
