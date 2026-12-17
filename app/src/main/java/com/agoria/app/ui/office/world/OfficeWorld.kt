@@ -475,7 +475,7 @@ fun OfficeWorld(
                 .offset {
                     IntOffset(sx(h.x0.toFloat()).roundToInt(), sy(h.y0.toFloat()).roundToInt())
                 }
-                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                .size(44.dp)
                 .clickable(onClick = { onHotspotNow(h); true })
                 .clearAndSetSemantics {
                     contentDescription = h.blurb
