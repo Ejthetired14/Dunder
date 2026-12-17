@@ -51,7 +51,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.checked
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -266,7 +265,6 @@ fun PixelSwitch(
             .clearAndSetSemantics {
                 contentDescription = if (checked) "On" else "Off"
                 role = Role.Switch
-                checked = checked
                 onClick(label = if (checked) "Turn off switch" else "Turn on switch") { onChange(!checked); true }
             }
             .padding(3.dp),
