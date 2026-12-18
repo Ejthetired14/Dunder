@@ -7,7 +7,7 @@ Keep this file honest: if something was not compiled or not tested on a phone, s
 This file lives at the **repo root** (`claudefrontend.md`). The `ForClaude/` folder only holds
 `CLAUDE_BACKEND_PLAN.md` (the backend tracker). If the owner says "ForClaude/claudefrontend.md", this is the file.
 
-Last updated by: Claude (Anthropic chat), Friday 18 Dec 2026 (tracker audited against main @845146a; T-A11Y-FIELD-SLIDER-FIX code written, CI pending; see top of the log).
+Last updated by: Claude (Anthropic chat), Friday 18 Dec 2026 (T-A11Y-FIELD-SLIDER-FIX VERIFIED via CI, commit 1861903, Backup config guard#442 + Lint#149 + Build APK#1324 green; pushed to main; see top of the log).
 
 ---
 
@@ -146,7 +146,6 @@ Status: DONE, DOING, TODO. "Verified" = compiled in CI; "Phone" = seen on the te
 ### Open (in priority order)
 | ID | What | Notes |
 | --- | --- | --- |
-| T-A11Y-FIELD-SLIDER-FIX | `PixelTextField`: remove `clearAndSetSemantics` + no-op `onClick { true }` (it shadowed the field's own focus/edit actions, so TalkBack double-tap likely could not focus it); keep only `semantics { contentDescription = label }`. `PixelSlider`: replace the no-op `onClick` with `progressBarRangeInfo` + `setProgress` so TalkBack can adjust it. | CODE WRITTEN, not compiled, not on a phone (18 Dec 2026, only `PixelUi.kt`). Needs CI green, then phone check. Acceptance: TalkBack reads the label, double-tap focuses the field and opens the keyboard; slider changes with swipe up/down. |
 | T-PIXELTABS-DEDUPE | One public `PixelTabs` (and `PixelCheckbox`) in `PixelUi.kt` instead of three private copies. | Copies: AgentScreen.kt:243, ApprovalsScreen.kt:653, ProjectScreen.kt:478. No visual change; `PixelRuleGuardTest` must stay green. |
 | T-A11Y-DeskPanel | DeskPanel Review/Approve/Deny/Turn off buttons read the same on every row ("APPROVE"). Add an optional `description` to `PixelButton` and pass "Approve: <title>". | Unblocked: PixelButton semantics shipped in PR #59. |
 | T-A11Y-PHONE | Phone test TalkBack on all screens (T-A11Y-SCREENS-1/2, T-AGENT-LIST-ACCESSIBILITY, PixelButton/Switch/IconButton/Slider/TextField). | All VERIFIED in CI only. Turn on TalkBack on the Spark 20C and check section 6. Nothing read twice; double-tap opens the right page. |
@@ -161,8 +160,9 @@ Status: DONE, DOING, TODO. "Verified" = compiled in CI; "Phone" = seen on the te
 ### Done recently (kept short; details in the log)
 | ID | What | Status |
 | --- | --- | --- |
+| T-A11Y-FIELD-SLIDER-FIX | `PixelTextField` keeps focus/edit semantics (`semantics { contentDescription = label }` only, no `clearAndSetSemantics`/no-op `onClick`); `PixelSlider` exposes `progressBarRangeInfo` + `setProgress` (no `Role.Slider`). | VERIFIED (CI, commit 1861903; Backup config guard#442, Lint#149, Build APK#1324 green). NOT compiled locally — no Java/Android SDK in sandbox; verified via CI only. |
 | T-A11Y-PixelButton / PixelSwitch / PixelIconButton | TalkBack semantics (contentDescription, Role, onClick label) on the three shared controls. | VERIFIED (CI green, PRs #59, #60, #61). Not compiled locally; phone pending. |
-| T-A11Y-PixelSlider / PixelTextField | First version (PRs #62, #63). Its spec said "role Slider", which does not exist in Compose; the shipped code used a no-op `onClick`. | VERIFIED (CI) but WRONG in behaviour: replaced by T-A11Y-FIELD-SLIDER-FIX (open). |
+| T-A11Y-PixelSlider / PixelTextField | First version (PRs #62, #63). Its spec said "role Slider", which does not exist in Compose; the shipped code used a no-op `onClick`. | VERIFIED (CI) but WRONG in behaviour: replaced by T-A11Y-FIELD-SLIDER-FIX (VERIFIED CI, commit 1861903). |
 | T-TEST-3 | `HotspotPageTagTest.kt` (10 tests); `pageTag()` made `internal`. | VERIFIED (CI green, PR #57). |
 | T-PERF-REVIEW | `OfficeWorld` draw loop: `sortedBy` -> in-place `sortBy` (no per-frame list). Other allocations noted, see T-PERF. | VERIFIED (CI green, PR #58). |
 | T-A11Y | Content descriptions for hotspots on the office map canvas; each hotspot area gets a `clickable` + `clearAndSetSemantics` (contentDescription, Role.Button, onClick). List view (OfficeListScreen) stays as the accessible fallback. | VERIFIED (CI green, PR #56 merged to main). NOT compiled locally — no Java/Android SDK in sandbox; verified via CI only. |
@@ -290,6 +290,8 @@ set `place` to that room. Rooms: library, web, mail, server, workshop, finance, 
 ## 7. Log (newest first: add new lines at the TOP, below the Format line; do not edit old lines, add a correction line instead)
 
 Format: `YYYY-MM-DD HH:MM  who  task  what happened  [verified / phone / untested]`
+
+- 2026-12-18  Kilo Code  T-A11Y-FIELD-SLIDER-FIX  CI green, pushed to main commit 1861903. Backup config guard#442, Lint#149, Build APK#1324 all green. `PixelTextField` keeps focus/edit semantics (`semantics { contentDescription = label }` only); `PixelSlider` exposes `progressBarRangeInfo` + `setProgress`. NOT compiled locally — no Java/Android SDK in sandbox; verified via CI only; not yet on a phone. [verified: CI green]
 
 - 2026-12-18  Claude (Anthropic chat)  T-A11Y-FIELD-SLIDER-FIX + T-TRACKER-FIX  Cloned main (845146a, v257) and checked this tracker against the code. CODE WRITTEN, NOT COMPILED, NOT PUSHED (no Android SDK in the chat sandbox; delivered as `dunder-t-a11y-field-slider-fix.zip`). `PixelUi.kt` only: (1) `PixelTextField` no longer uses `clearAndSetSemantics` with a no-op `onClick { true }` on `BasicTextField` (outer modifier wins over the field's own focus action, so TalkBack double-tap probably could not focus it); now `.semantics { if (label != null) contentDescription = label }`. (2) `PixelSlider` had only a no-op `onClick`; now `progressBarRangeInfo = ProgressBarRangeInfo(value, valueRange, steps)` + `setProgress { target -> ... }` (there is no `Role.Slider`). New imports: `ProgressBarRangeInfo`, `progressBarRangeInfo`, `semantics`, `setProgress`. Compile suspects: `ProgressBarRangeInfo` named args `current/range/steps`, the `setProgress` trailing lambda, `value`/`steps` captured inside the semantics lambda. Tracker corrections (old log lines are left as they were): (a) the 2026-11-24 T-AGENT-PIXEL log says `PixelUi.kt` gained `PixelTabs` and `PixelDropdownMenu`; on main `PixelTabs` is private in AgentScreen.kt, ApprovalsScreen.kt and ProjectScreen.kt, and `PixelDropdownMenu` does not exist (new task T-PIXELTABS-DEDUPE). (b) The T-A11Y-PixelSlider spec said "role Slider": no such Role. (c) Phone-checklist items were ticked [x] on CI evidence alone, against Rule 7: all unticked. (d) "All 41 unit tests" was four files; main has 88 `@Test` across 10 files (SignalsTest has 11, not 10). (e) Section order was 5, 7, 6: checklist is now section 6, log section 7. (f) Open table held VERIFIED rows and 4-column rows, the T-SCREENS-REMAINING row was duplicated, T-PLATFORM-ENGINEER had two rows: all fixed. (g) Section 1b still said "apply the Phase 5 zip, then T-BACK": rewritten. (h) Rule 6 now says what to do when the owner asks for a direct push to main; added Rule 9 (Compose semantics). Not done, needs the owner: T-REPO-TIDY. [untested: not compiled, not on a phone]
 
