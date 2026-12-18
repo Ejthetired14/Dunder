@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Icons
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -433,5 +434,76 @@ fun PixelSlider(
                 .background(Pal.cream)
                 .border(2.dp, Pal.ink),
         )
+    }
+}
+
+/** Square tab strip (replaces the Material TabRow): selected tab amber with ink text, others teal with cream text.
+ * Shared public version (task T-PIXELTABS-DEDUPE): one implementation here instead of private copies in
+ * AgentScreen, ApprovalsScreen and ProjectScreen. No visual change. */
+@Composable
+fun PixelTabs(
+    labels: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        labels.forEachIndexed { index, label ->
+            val on = index == selected
+            val open = { onSelect(index) }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 40.dp)
+                    .background(if (on) Pal.amber else Pal.teal)
+                    .border(2.dp, Pal.ink)
+                    .clickable {
+                        if (!on) OfficeSound.play(OfficeSound.Fx.CLICK)
+                        onSelect(index)
+                    }
+                    .clearAndSetSemantics {
+                        contentDescription = "${label} tab, ${if (on) "selected" else "not selected"}"
+                        role = Role.Tab
+                        onClick(label = "Select ${label} tab") { open(); true }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = label.uppercase(),
+                    style = PixelLabel.copy(fontSize = 11.sp, color = if (on) Pal.ink else Pal.cream),
+                )
+            }
+        }
+    }
+}
+
+/** Square checkbox (replaces the Material Checkbox): 24 dp, ink border, cream/amber fill, ink check mark. */
+@Composable
+fun PixelCheckbox(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(24.dp)
+            .background(if (checked) Pal.amber else Pal.cream)
+            .border(2.dp, Pal.ink)
+            .clickable(onClick = { onCheckedChange(!checked) }),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (checked) {
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = null,
+                tint = Pal.ink,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }

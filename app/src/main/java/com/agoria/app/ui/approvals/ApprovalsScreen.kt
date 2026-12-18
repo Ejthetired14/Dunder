@@ -56,11 +56,13 @@ import com.agoria.app.ui.office.world.OfficeSound
 import com.agoria.app.ui.office.world.Pal
 import com.agoria.app.ui.office.world.PixelBody
 import com.agoria.app.ui.office.world.PixelButton
+import com.agoria.app.ui.office.world.PixelCheckbox
 import com.agoria.app.ui.office.world.PixelDialog
 import com.agoria.app.ui.office.world.PixelIconButton
 import com.agoria.app.ui.office.world.PixelLabel
 import com.agoria.app.ui.office.world.PixelPanel
 import com.agoria.app.ui.office.world.PixelSwitch
+import com.agoria.app.ui.office.world.PixelTabs
 import com.agoria.app.ui.office.world.PixelTextField
 import com.agoria.app.util.Json
 import com.agoria.app.util.Time
@@ -555,32 +557,6 @@ private fun statusTint(status: String): Color = when (status) {
     else -> Pal.amber
 }
 
-/** Square checkbox for pixel UI. */
-@Composable
-private fun PixelCheckbox(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .size(24.dp)
-            .background(if (checked) Pal.amber else Pal.cream)
-            .border(2.dp, Pal.ink)
-            .clickable(onClick = { onCheckedChange(!checked) }),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (checked) {
-            androidx.compose.material3.Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                tint = Pal.ink,
-                modifier = Modifier.size(16.dp),
-            )
-        }
-    }
-}
-
 @Composable
 private fun AutoApproveDialog(
     enabled: Boolean,
@@ -643,48 +619,6 @@ private fun AutoApproveDialog(
             ) {
                 PixelButton(text = "Save", onClick = { onSave(); onDismiss() }, modifier = Modifier.weight(1f))
                 PixelButton(text = "Cancel", onClick = onDismiss, modifier = Modifier.weight(1f), fill = Pal.tan)
-            }
-        }
-    }
-}
-
-/** Square tab strip (replaces the Material TabRow): selected tab amber with ink text, others teal with cream text. */
-@Composable
-private fun PixelTabs(
-    labels: List<String>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        labels.forEachIndexed { index, label ->
-            val on = index == selected
-            val open = { onSelect(index) }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 40.dp)
-                    .background(if (on) Pal.amber else Pal.teal)
-                    .border(2.dp, Pal.ink)
-                    .clickable {
-                        if (!on) OfficeSound.play(OfficeSound.Fx.CLICK)
-                        onSelect(index)
-                    }
-                    .clearAndSetSemantics {
-                        contentDescription = "${label} tab, ${if (on) "selected" else "not selected"}"
-                        role = Role.Tab
-                        onClick(label = "Select ${label} tab") { open(); true }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = label.uppercase(),
-                    style = PixelLabel.copy(fontSize = 11.sp, color = if (on) Pal.ink else Pal.cream),
-                )
             }
         }
     }
