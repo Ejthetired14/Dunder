@@ -50,11 +50,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.window.Dialog
 import kotlin.math.roundToInt
@@ -236,9 +240,10 @@ fun PixelTextField(
                 .background(Pal.cream)
                 .border(2.dp, Pal.ink)
                 .padding(horizontal = 12.dp, vertical = 12.dp)
-                .clearAndSetSemantics {
-                    contentDescription = label ?: value
-                    onClick(label = label ?: "Text field") { true }
+                .semantics {
+                    // Only add the label. Do NOT use clearAndSetSemantics or a custom onClick here:
+                    // that replaces BasicTextField's own focus/edit actions (T-A11Y-FIELD-SLIDER-FIX).
+                    if (label != null) contentDescription = label
                 },
         )
         if (hint != null) {
@@ -392,8 +397,18 @@ fun PixelSlider(
                 )
             }
             .clearAndSetSemantics {
-                contentDescription = "Slider ${(fraction * 100).roundToInt()}%"
-                onClick(label = "Slider ${(fraction * 100).roundToInt()}%") { true }
+                // Compose has no Role.Slider; Material's Slider exposes range info + setProgress.
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = value.coerceIn(start, start + span),
+                    range = valueRange,
+                    steps = steps,
+                )
+                setProgress { target ->
+                    val f = if (span <= 0f) 0f else ((target - start) / span).coerceIn(0f, 1f)
+                    val snapped = if (steps > 0) (f * (steps + 1)).roundToInt() / (steps + 1).toFloat() else f
+                    latestOnChange(start + snapped * span)
+                    true
+                }
             },
         contentAlignment = Alignment.CenterStart,
     ) {
