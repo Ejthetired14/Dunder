@@ -7,7 +7,7 @@ Keep this file honest: if something was not compiled or not tested on a phone, s
 This file lives at the **repo root** (`claudefrontend.md`). The `ForClaude/` folder only holds
 `CLAUDE_BACKEND_PLAN.md` (the backend tracker). If the owner says "ForClaude/claudefrontend.md", this is the file.
 
-Last updated by: Claude (Anthropic chat), Friday 18 Dec 2026 (T-A11Y-FIELD-SLIDER-FIX VERIFIED via CI, commit 1861903, Backup config guard#442 + Lint#149 + Build APK#1324 green; pushed to main; see top of the log).
+Last updated by: Kilo Code, Friday 18 Dec 2026 (T-PIXELTABS-DEDUPE VERIFIED via CI, commit 17a5f08, Build APK#50255880882 + Lint#50255880944 + Backup config guard#50255880883 green; pushed to main; see top of the log).
 
 ---
 
@@ -74,7 +74,7 @@ app/src/main/java/com/agoria/app/
     theme/AgoriaTheme.kt   Material theme (pixel colours, square shapes, monospace headings)
     components/Common.kt   shared pixel components (AgentAvatar, Pill, StatusPill, cards...)
     components/PixelScaffold.kt  PixelScaffold + PixelTopBar (BACK TO OFFICE) used by every page except Onboarding
-    NOTE: `PixelTabs` is PRIVATE and duplicated in AgentScreen.kt, ApprovalsScreen.kt, ProjectScreen.kt (task T-PIXELTABS-DEDUPE); `PixelCheckbox` is private in ApprovalsScreen.kt
+    NOTE: `PixelTabs` and `PixelCheckbox` are public in `PixelUi.kt` (task T-PIXELTABS-DEDUPE done); AgentScreen.kt, ApprovalsScreen.kt, ProjectScreen.kt import them from there.
     office/OfficeScreen.kt office screen: HUD, cards, directory, quick chat, hints
     office/OfficeViewModel.kt  holds the OfficeSim + CameraState so they survive navigation
     office/world/
@@ -146,8 +146,8 @@ Status: DONE, DOING, TODO. "Verified" = compiled in CI; "Phone" = seen on the te
 ### Open (in priority order)
 | ID | What | Notes |
 | --- | --- | --- |
-| T-PIXELTABS-DEDUPE | One public `PixelTabs` (and `PixelCheckbox`) in `PixelUi.kt` instead of three private copies. | Copies: AgentScreen.kt:243, ApprovalsScreen.kt:653, ProjectScreen.kt:478. No visual change; `PixelRuleGuardTest` must stay green. |
 | T-A11Y-DeskPanel | DeskPanel Review/Approve/Deny/Turn off buttons read the same on every row ("APPROVE"). Add an optional `description` to `PixelButton` and pass "Approve: <title>". | Unblocked: PixelButton semantics shipped in PR #59. |
+| T-PIXELUI-PUBLIC-API-AUDIT | Public `PixelUi.kt` components (`PixelTabs`, `PixelCheckbox`, `PixelSlider`, `PixelProgressBar`) use Compose-internal API that broke compilation when reused: `androidx.compose.foundation.layout.weight` is internal (must use `Modifier.weight(...)`), `Icons.Default.Check` needs `androidx.compose.material.icons.filled.Check` import. Audit all public `PixelUi.kt` components for internal/private API surface, fix imports, keep `PixelRuleGuardTest` green. | Discovered during T-PIXELTABS-DEDUPE; no visual change; `PixelRuleGuardTest` must stay green. |
 | T-A11Y-PHONE | Phone test TalkBack on all screens (T-A11Y-SCREENS-1/2, T-AGENT-LIST-ACCESSIBILITY, PixelButton/Switch/IconButton/Slider/TextField). | All VERIFIED in CI only. Turn on TalkBack on the Spark 20C and check section 6. Nothing read twice; double-tap opens the right page. |
 | T-TERMINAL-VERIFY | Terminal connector untested on the phone; decide whether Terminal "logs" should need approval (owner sign-off before changing `isReadOnly`). | Needs phone test + owner decision. |
 | T-MSG | Real `agent_messages` table instead of diary `say` entries | Needs Room version bump + migration. Spec in section 5. |
@@ -160,6 +160,7 @@ Status: DONE, DOING, TODO. "Verified" = compiled in CI; "Phone" = seen on the te
 ### Done recently (kept short; details in the log)
 | ID | What | Status |
 | --- | --- | --- |
+| T-PIXELTABS-DEDUPE | One public `PixelTabs` + `PixelCheckbox` in `PixelUi.kt`; removed 3 private PixelTabs copies (AgentScreen, ApprovalsScreen, ProjectScreen) and 1 private PixelCheckbox copy (ApprovalsScreen); all 3 screens import the public versions; missing imports added (`Row`, `Icons`, `filled.Check`, `weight` removed — internal API). | VERIFIED (CI, commit 17a5f08; Build APK#50255880882, Lint#50255880944, Backup config guard#50255880883 green). NOT compiled locally — no Java/Android SDK in sandbox; verified via CI only. |
 | T-A11Y-FIELD-SLIDER-FIX | `PixelTextField` keeps focus/edit semantics (`semantics { contentDescription = label }` only, no `clearAndSetSemantics`/no-op `onClick`); `PixelSlider` exposes `progressBarRangeInfo` + `setProgress` (no `Role.Slider`). | VERIFIED (CI, commit 1861903; Backup config guard#442, Lint#149, Build APK#1324 green). NOT compiled locally — no Java/Android SDK in sandbox; verified via CI only. |
 | T-A11Y-PixelButton / PixelSwitch / PixelIconButton | TalkBack semantics (contentDescription, Role, onClick label) on the three shared controls. | VERIFIED (CI green, PRs #59, #60, #61). Not compiled locally; phone pending. |
 | T-A11Y-PixelSlider / PixelTextField | First version (PRs #62, #63). Its spec said "role Slider", which does not exist in Compose; the shipped code used a no-op `onClick`. | VERIFIED (CI) but WRONG in behaviour: replaced by T-A11Y-FIELD-SLIDER-FIX (VERIFIED CI, commit 1861903). |
@@ -290,6 +291,8 @@ set `place` to that room. Rooms: library, web, mail, server, workshop, finance, 
 ## 7. Log (newest first: add new lines at the TOP, below the Format line; do not edit old lines, add a correction line instead)
 
 Format: `YYYY-MM-DD HH:MM  who  task  what happened  [verified / phone / untested]`
+
+- 2026-12-18  Kilo Code  T-PIXELTABS-DEDUPE  CI green, pushed to main commit 17a5f08. Build APK#50255880882, Lint#50255880944, Backup config guard#50255880883 all green. One public PixelTabs + PixelCheckbox in PixelUi.kt; 3 private PixelTabs copies removed (AgentScreen, ApprovalsScreen, ProjectScreen); private PixelCheckbox removed (ApprovalsScreen); imports fixed in all 3 screens. Three compile fixes along the way: (a) Icons.Default.Check needed `androidx.compose.material.icons.filled.Check` import; (b) missing `Row` import; (c) removed internal `androidx.compose.foundation.layout.weight` import — `weight` is internal in Compose Foundation, use `Modifier.weight(...)` instead. NOT compiled locally — no Java/Android SDK in sandbox; verified via CI only; not yet on a phone. [verified: CI green]
 
 - 2026-12-18  Kilo Code  T-A11Y-FIELD-SLIDER-FIX  CI green, pushed to main commit 1861903. Backup config guard#442, Lint#149, Build APK#1324 all green. `PixelTextField` keeps focus/edit semantics (`semantics { contentDescription = label }` only); `PixelSlider` exposes `progressBarRangeInfo` + `setProgress`. NOT compiled locally — no Java/Android SDK in sandbox; verified via CI only; not yet on a phone. [verified: CI green]
 
